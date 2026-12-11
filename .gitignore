@@ -1,0 +1,7 @@
+# 個人脈絡與設計工具工作檔，不公開
+PRODUCT.md
+.impeccable/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
