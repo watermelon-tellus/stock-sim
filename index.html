@@ -1668,7 +1668,7 @@ function renderStrategy(s, prevPrices = {}) {
   const th = (k, label, cls = "") => k ? `<th scope="col" class="${cls}"${sSort.key === k ? ` aria-sort="${sSort.dir === "asc" ? "ascending" : "descending"}"` : ""}><button type="button" data-sort="${k}" data-scope="strat">${label}</button></th>`
     : `<th scope="col" class="${cls}"><span class="plain">${label}</span></th>`;
   html += `<table class="hold strat"><caption class="sr">第 ${vi + 1} 期持股，報酬為進場收盤到${v.closed ? "期末收盤" : "現價"}，含期間配息</caption>
-    <thead><tr>${th("rank", "排名", "l")}${th("", "代號／名稱", "l")}${th("", "產業", "l")}${th("status", "狀態", "l")}${th("", "進場價")}${th("", v.closed ? "期末價" : "現價")}${th("ret", "報酬（含息）")}${th("contrib", "貢獻")}</tr></thead><tbody>`;
+    <thead><tr>${th("rank", "排名", "l")}${th("", "代號／名稱", "l")}${th("", "產業", "l")}${th("status", "狀態", "l")}${th("", "進場價")}${th("", "股數")}${th("", v.closed ? "期末價" : "現價")}${th("ret", "報酬（含息）")}${th("contrib", "貢獻")}</tr></thead><tbody>`;
   for (const r of rows) {
     const before = prevPrices[r.code];
     const flash = live && before != null && r.end != null && before !== r.end ? (r.end > before ? " flash-up" : " flash-down") : "";
@@ -1681,6 +1681,7 @@ function renderStrategy(s, prevPrices = {}) {
       <td class="c-hide l">${esc(r.ind) || "—"}</td>
       <td class="c-hide l">${stHtml}</td>
       <td class="c-hide num">${fmtPrice(r.entry)}${r.entryKind === "signal" ? '<span title="暫以訊號日收盤代替">*</span>' : ""}</td>
+      <td class="c-hide num">${r.shares != null ? fmtInt(r.shares) : "—"}</td>
       <td class="c-px">${live
         ? `<button class="px num${flash}" type="button" data-manual="${esc(r.code)}" aria-label="${esc(r.code)} 現價 ${fmtPrice(r.end)}，點擊手動輸入">${mk === "manual" || mk === "off" ? `<span class="mark ${mk}" aria-hidden="true"></span>` : ""}${fmtPrice(r.end)}</button>`
         : `<span class="px num static">${mk === "off" ? `<span class="mark off" aria-hidden="true"></span>` : ""}${fmtPrice(r.end)}</span>`}
