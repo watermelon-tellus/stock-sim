@@ -288,6 +288,11 @@ dialog form{display:flex;flex-direction:column;max-height:92dvh}
 .dlg-head{display:flex;align-items:center;gap:var(--s2);padding:var(--s3) var(--s3) var(--s3) var(--s4);border-bottom:1px solid var(--line)}
 .dlg-head h2{margin:0;margin-right:auto;font-size:17px}
 .dlg-body{padding:var(--s4);display:grid;gap:var(--s4);overflow:auto}
+.help section{display:grid;gap:6px}
+.help h3{margin:0;font-size:15px}
+.help p,.help ul{margin:0;font-size:14px;line-height:1.7;color:var(--mute)}
+.help ul{padding-left:1.2em}
+.help b{color:var(--bone)}
 .dlg-foot{display:flex;gap:var(--s2);justify-content:flex-end;padding:var(--s3) var(--s4) calc(var(--s3) + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 .dlg-foot .spacer{margin-right:auto}
 .field{display:grid;gap:6px;min-width:0;align-content:start}   /* 同列欄位提示長短不一時，輸入框仍對齊 */
@@ -423,6 +428,7 @@ fieldset.group legend{font-size:13px;font-weight:700;color:var(--mute);padding:0
 
   <footer>
     <div class="row">
+      <button class="btn sm" type="button" id="helpBtn"><svg class="i"><use href="#i-info"/></svg>使用說明</button>
       <button class="btn sm" type="button" id="exportBtn"><svg class="i"><use href="#i-down"/></svg>匯出備份 JSON</button>
       <button class="btn sm" type="button" id="importBtn"><svg class="i"><use href="#i-up"/></svg>匯入備份</button>
       <button class="btn sm" type="button" id="installBtn" hidden><svg class="i"><use href="#i-app"/></svg>安裝為 App</button>
@@ -503,6 +509,43 @@ fieldset.group legend{font-size:13px;font-weight:700;color:var(--mute);padding:0
     <div class="dlg-foot">
       <button class="btn ghost" type="button" data-close>取消</button>
       <button class="btn primary" type="submit">儲存賣出</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- 使用說明 -->
+<dialog id="helpDlg" aria-labelledby="helpTitle">
+  <form method="dialog">
+    <div class="dlg-head"><h2 id="helpTitle">使用說明</h2>
+      <button class="btn icon ghost" type="button" data-close aria-label="關閉"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <div class="dlg-body help">
+      <section><h3>記錄買進</h3>
+        <p>在「實際持股」按「新增買進」，填代號、日期、股數和成交價。手續費會依設定自動估算，也可以改成券商實際收的金額。</p></section>
+      <section><h3>看損益</h3>
+        <p>最上方的大數字是「若現在全部賣出」的淨損益，已扣賣出手續費和證交稅。點持股列左邊的「＞」展開，可以看到每一筆買進、配息和停利停損設定。</p></section>
+      <section><h3>記錄賣出</h3>
+        <p>按「記錄賣出」。賣出以先進先出計算已實現損益，同一天買進又賣出的股票可以勾選「現股當沖」，證交稅以 0.15% 計算。</p></section>
+      <section><h3>點錯了怎麼辦</h3>
+        <ul>
+          <li><b>買進紀錄</b>：展開該檔持股，按鉛筆修改，或按垃圾桶刪除。</li>
+          <li><b>賣出紀錄</b>：在「已實現」清單按鉛筆或垃圾桶。</li>
+          <li>刪除的紀錄會移到頁面下方的「已刪除」，不計入損益，按復原就能救回。按「永久清除」才會真的刪掉。</li>
+          <li>模型名單的一期在「期別設定 → 刪除此期」，整個組合在「設定」裡刪除。這兩種無法復原，建議先匯出備份。</li>
+        </ul></section>
+      <section><h3>停利停損通知</h3>
+        <p>展開持股，按鈴鐺按鈕設定停利價和停損價，並允許瀏覽器通知。價格碰到時通知一次，回落 1% 後才會再次提醒。</p></section>
+      <section><h3>配息</h3>
+        <p>依除息日前一天的持股自動計入，扣匯費，單筆滿 2 萬元另扣二代健保。上市的「權息」只公布合計，需要你填入現金部分。</p></section>
+      <section><h3>模型月度名單</h3>
+        <p>按「＋ 新組合」選「模型月度名單」，每月按「匯入本月名單」貼上或選 CSV。紙上模擬期、停止條件等參數在「設定 → 投資計畫」填寫。</p></section>
+      <section><h3>報價與手機</h3>
+        <ul>
+          <li>即時報價：在「設定 → 行情代理」填入 Worker 網址和金鑰。</li>
+          <li>收盤價和配息：在電腦執行 <code>python stock-proxy.py</code>，用 <code>http://127.0.0.1:8765/</code> 開啟時才抓得到。</li>
+          <li>換裝置：在一台按「匯出備份 JSON」，在另一台按「匯入備份」。金鑰不會跟著備份走。</li>
+        </ul></section>
+      <section><h3>資料存在哪裡</h3>
+        <p>所有紀錄只存在這台裝置的瀏覽器。清除瀏覽器資料就會消失，請定期匯出備份。</p></section>
     </div>
   </form>
 </dialog>
@@ -2304,6 +2347,7 @@ $("#apiTest").addEventListener("click", async () => {
 });
 
 /* ---- 匯出／匯入 ---- */
+$("#helpBtn").addEventListener("click", () => openDlg($("#helpDlg")));
 $("#exportBtn").addEventListener("click", () => {
   const blob = new Blob([JSON.stringify({ ...state, settings: { ...state.settings, apiKey: "" }, exportedAt: new Date().toISOString() }, null, 2)], { type: "application/json" });
   const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `持倉備份-${todayStr()}.json` });
