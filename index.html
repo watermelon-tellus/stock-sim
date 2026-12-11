@@ -234,13 +234,14 @@ tr.lots td{padding:0;background:var(--sunk);text-align:left;white-space:normal}
 .empty p{margin:0 0 var(--s4)}
 
 /* ---------- 側欄：圖表（固定比例，避免版面跳動） ---------- */
-.chart-box{position:relative;aspect-ratio:16/7;border:1px solid var(--line);border-radius:var(--r);background:var(--board);overflow:hidden;touch-action:pan-y}
+.chart-box{position:relative;aspect-ratio:16/7;border:1px solid var(--line);border-radius:var(--r);background:var(--board);touch-action:pan-y}
 .chart-box svg{position:absolute;inset:0;width:100%;height:100%}
 .chart-box svg text{fill:var(--dim);font:20px var(--num)}
 .chart-box .grid{stroke:var(--line);stroke-width:1}
 .chart-box .zero{stroke:var(--line-3);stroke-width:1.5}
 .chart-box .xh{stroke:var(--mute);stroke-width:1.5}
-.chart-box .tip{position:absolute;top:6px;pointer-events:none;background:var(--panel);border:1px solid var(--line-2);border-radius:var(--r);
+.chart-box .bound{stroke:var(--line-2);stroke-width:1}
+.chart-box .tip{position:absolute;top:6px;z-index:2;pointer-events:none;background:var(--panel);border:1px solid var(--line-2);border-radius:var(--r);
   padding:6px 10px;font-size:12px;line-height:1.6;white-space:nowrap;box-shadow:var(--shadow)}
 .chart-box .tip div{display:flex;gap:var(--s3);justify-content:space-between;color:var(--mute)}
 .chart-box .tip .num{color:var(--bone)}
@@ -1159,9 +1160,9 @@ function perfStats(s, out) {
     const m0 = (1 + r.cumModel) / (1 + r.net), b0 = (1 + r.cumBench) / (1 + r.bench);   // 本期開始時的累積淨值
     for (const d of weeklyDates(s, r.k)) {
       const q = partialAt(s, r.k, r, d);
-      if (q && q.x > pts[pts.length - 1].x) pts.push({ x: q.x, m: m0 * (1 + q.net), b: b0 * (1 + q.bench), mid: true });
+      if (q && q.x > pts[pts.length - 1].x) pts.push({ x: q.x, m: m0 * (1 + q.net), b: b0 * (1 + q.bench), mid: true, k: r.k, pm: q.net, pb: q.bench });
     }
-    pts.push({ x: r.closed ? r.endDate : todayStr(), m: 1 + r.cumModel, b: 1 + r.cumBench });
+    pts.push({ x: r.closed ? r.endDate : todayStr(), m: 1 + r.cumModel, b: 1 + r.cumBench, k: r.k, pm: r.net, pb: r.bench, end: r.closed });
   }
   const n = pts.filter((p) => !p.mid).length - 1;   // 期數（年化用），不含期中的週點
   const last = pts[pts.length - 1];
@@ -1694,6 +1695,9 @@ function renderStrategy(s, prevPrices = {}) {
   const P = st.pts;
   const ddSeries = (key) => { let pk = P[0][key]; return P.map((q) => { pk = Math.max(pk, q[key]); return { x: q.x, y: q[key] / pk - 1 }; }); };
   const pct = (y) => fmtPct(y, 1);
+  const bounds = P.map((q, i) => (q.k != null && !q.mid ? i : -1)).filter((i) => i >= 0);   // 每期結束的點
+  const perTip = P.map((q) => q.k == null ? [] : [[`第 ${q.k + 1} 期${q.end ? "（結算）" : "至此"}`, ""],
+    ["　模型／0050", `${fmtPct(q.pm, 1)}／${fmtPct(q.pb, 1)}`], ["　本期超額", fmtPP(q.pm - q.pb)]]);
   const pctTick = (v, step) => `${(v * 100).toFixed(Math.round(step * 1000) % 10 ? 1 : 0)}%`;   // 軸上不加正號、整數就不帶小數
   const cumSeries = [{ pts: P.map((q) => ({ x: q.x, y: q.m - 1 })), color: "var(--amber)", label: "模型（扣成本）" },
     { pts: P.map((q) => ({ x: q.x, y: q.b - 1 })), color: "var(--s-bench)", label: "0050（含息）", dash: true }];
@@ -1709,11 +1713,11 @@ function renderStrategy(s, prevPrices = {}) {
   $("#side").innerHTML = `<div class="sec-head"><h2>模型 vs 0050</h2></div>
     <h3 class="chart-h">累積報酬<span>每週收盤＋每期期末・含配息・模型已扣換股成本</span></h3>
     ${lead}
-    ${lineChart(cumSeries, { fmt: pct, tick: pctTick, empty: "至少需要一期有報酬才會畫出走勢。" })}
-    <h3 class="chart-h">超額報酬（pp）<span>模型累積 − 0050 累積，0 以上代表領先</span></h3>
-    ${lineChart([{ pts: P.map((q) => ({ x: q.x, y: q.m - q.b })), color: "auto", label: "模型 − 0050" }], { fmt: fmtPP, tick: (v, st) => `${(v * 100).toFixed(Math.round(st * 1000) % 10 ? 1 : 0)}`, h: 200, empty: "至少需要一期有報酬才會畫出超額報酬。" })}
+    ${lineChart(cumSeries, { fmt: pct, tick: pctTick, bounds, extra: perTip, empty: "至少需要一期有報酬才會畫出走勢。" })}
+    <h3 class="chart-h">超額報酬（pp）<span>模型累積 − 0050 累積，0 以上代表領先；直線是期別分界，點一下看該期超額</span></h3>
+    ${lineChart([{ pts: P.map((q) => ({ x: q.x, y: q.m - q.b })), color: "auto", label: "模型 − 0050" }], { fmt: fmtPP, tick: (v, st) => `${(v * 100).toFixed(Math.round(st * 1000) % 10 ? 1 : 0)}`, h: 200, bounds, extra: perTip, empty: "至少需要一期有報酬才會畫出超額報酬。" })}
     <h3 class="chart-h">回撤<span>比之前最高點跌了多少，越往下越深</span></h3>
-    ${lineChart(ddSeriesAll, { fmt: pct, tick: pctTick, h: 200, area: true, empty: "至少需要一期有報酬才會畫出回撤。" })}
+    ${lineChart(ddSeriesAll, { fmt: pct, tick: pctTick, h: 200, area: true, bounds, empty: "至少需要一期有報酬才會畫出回撤。" })}
     <table class="log" style="margin-top:var(--s3)"><caption class="sr">模型與 0050 的績效指標</caption>
       <thead><tr><th scope="col">指標</th><th scope="col">模型</th><th scope="col">0050</th></tr></thead>
       <tbody>
@@ -1748,7 +1752,7 @@ function niceRange(lo, hi) {
 }
 /** 折線圖（SVG 依容器等比縮放，文字與圓點不變形）。series: [{pts:[{x,y}], color, label, dash}]；
  *  滑過或點按會顯示該期數值（見 #side／#mainList 上的 pointer 事件） */
-function lineChart(series, { fmt, tick = fmt, empty, h = 280, area = false }) {
+function lineChart(series, { fmt, tick = fmt, empty, h = 280, area = false, bounds = [], extra = [] }) {
   const W = 640, H = h, box = `class="chart-box" style="aspect-ratio:${W}/${H}"`;
   const valid = series.filter((s) => s.pts.length >= 2);
   if (!valid.length) return `<div ${box}><div class="ph">${esc(empty)}</div></div>`;
@@ -1763,17 +1767,19 @@ function lineChart(series, { fmt, tick = fmt, empty, h = 280, area = false }) {
     `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}" class="${Math.abs(v) < step / 2 ? "zero" : "grid"}"/>
      <text x="${P.l - 10}" y="${y(v) + 7}" text-anchor="end">${esc(tick(Math.abs(v) < step / 2 ? 0 : v, step))}</text>`).join("");
   const xs = valid[0].pts.map((p) => p.x);
-  const every = Math.ceil(n / 6);   // 最多約 6 個日期標籤
-  const xl = xs.map((d, i) => (i % every === 0 || i === n - 1) && !(i !== n - 1 && n - 1 - i < every / 2)
+  const show = new Set([n - 1]);   // 日期標籤：最後一點必標，往前每隔至少 110 單位（約一個標籤寬）再標一個
+  for (let i = n - 2, last = x(n - 1); i >= 0; i--) if (last - x(i) >= 110) { show.add(i); last = x(i); }
+  const xl = xs.map((d, i) => show.has(i)
     ? `<text x="${x(i)}" y="${H - 12}" text-anchor="${i === 0 ? "start" : i === n - 1 ? "end" : "middle"}">${esc(mmdd(d))}</text>` : "").join("");
   const line = (s) => s.pts.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.y).toFixed(1)}`).join("");
+  const vb = bounds.filter((i) => i > 0 && i < n - 1).map((i) => `<line x1="${x(i)}" x2="${x(i)}" y1="${P.t}" y2="${H - P.b}" class="bound"/>`).join("");   // 期別分界
   const fill = area ? `<path d="${line(valid[0])}L${x(valid[0].pts.length - 1)},${y(0)}L${x(0)},${y(0)}Z" fill="${col(valid[0])}" opacity=".12"/>` : "";
   const paths = valid.map((s) => `<path d="${line(s)}" fill="none" stroke="${col(s)}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" ${s.dash ? 'stroke-dasharray="8 6"' : ""}/>`).join("");
   const dots = valid.map((s) => { const k = s.pts.length - 1; return `<circle cx="${x(k)}" cy="${y(s.pts[k].y)}" r="6" fill="${col(s)}" stroke="var(--board)" stroke-width="3"/>`; }).join("");
-  const tip = xs.map((d, i) => ({ d: mmdd(d), v: valid.map((s) => [s.label, s.pts[i] ? fmt(s.pts[i].y) : "—"]) }));
+  const tip = xs.map((d, i) => ({ d: mmdd(d), v: [...valid.map((s) => [s.label, s.pts[i] ? fmt(s.pts[i].y) : "—"]), ...(extra[i] || [])] }));
   const desc = valid.map((s) => `${s.label} 最新 ${fmt(s.pts[s.pts.length - 1].y)}`).join("，");
   return `<div ${box} data-tip="${esc(JSON.stringify({ tip, l: P.l, r: P.r, W, n }))}"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(xs[0])} 至 ${esc(xs[n - 1])}：${esc(desc)}">
-      ${grid}${xl}${fill}${paths}${dots}<line class="xh" x1="0" x2="0" y1="${P.t}" y2="${H - P.b}" hidden/></svg><div class="tip" hidden></div></div>
+      ${grid}${vb}${xl}${fill}${paths}${dots}<line class="xh" x1="0" x2="0" y1="${P.t}" y2="${H - P.b}" hidden/></svg><div class="tip" hidden></div></div>
     <ul class="legend">${valid.map((s) => `<li><i class="${s.dash ? "dash" : ""}" style="background:${col(s)};color:${col(s)}"></i>${esc(s.label)} <span class="num ${tone(s.pts[s.pts.length - 1].y)}">${fmt(s.pts[s.pts.length - 1].y)}</span></li>`).join("")}</ul>`;
 }
 /** 圖表滑過／點按：顯示最接近那一期的數值與垂直參考線 */
