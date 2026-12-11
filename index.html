@@ -132,6 +132,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s3) var(--s4);margin:0}
 .facts div{min-width:0}
 .facts dt{font-size:12px;color:var(--mute)}
+.facts .grow{margin-top:2px;font:12px var(--num);color:var(--dim);white-space:nowrap}
 .facts dd{margin:2px 0 0;font:600 17px var(--num);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 損益拆解：未實現｜已實現｜配息｜合計 */
 /* 看板格線：上下粗線、格間細線，不做盒中盒 */
@@ -1612,6 +1613,8 @@ function renderStrategy(s, prevPrices = {}) {
   const v = out[vi];
   const live = !v.closed;
   const pl = plan();
+  // 第 1 期投入模擬資金、之後每期滾入盈虧，到現在的金額
+  const grow = (c) => finite(c) ? `<div class="grow">${fmtInt(s.capital)} → ${fmtInt(Math.round(s.capital * (1 + c)))} 元</div>` : "";
   const lagging = pl.stopGap != null && cur.gap < -pl.stopGap / 100;
   const icStop = pl.stopIc != null && icRun >= pl.stopIc;
   const gapTicks = pl.stopGap != null ? Math.ceil(pl.stopGap / 5) : 0;
@@ -1632,8 +1635,8 @@ function renderStrategy(s, prevPrices = {}) {
     <dl class="facts">
       <div><dt>0050 同期（含息${v.benchOverride ? "・覆寫" : ""}）</dt><dd class="${tone(v.bench)}">${fmtPct(v.bench)}</dd></div>
       <div><dt>本期超額</dt><dd class="${tone(v.net - v.bench)}">${finite(v.net) && finite(v.bench) ? fmtPP(v.net - v.bench) : "—"}</dd></div>
-      <div><dt>累積・模型（扣成本）</dt><dd class="${tone(cur.cumModel)}">${fmtPct(cur.cumModel, 1)}</dd></div>
-      <div><dt>累積・0050</dt><dd class="${tone(cur.cumBench)}">${fmtPct(cur.cumBench, 1)}</dd></div>
+      <div><dt>累積・模型（扣成本）</dt><dd class="${tone(cur.cumModel)}">${fmtPct(cur.cumModel, 1)}</dd>${grow(cur.cumModel)}</div>
+      <div><dt>累積・0050</dt><dd class="${tone(cur.cumBench)}">${fmtPct(cur.cumBench, 1)}</dd>${grow(cur.cumBench)}</div>
     </dl>
     ${gates.length ? `<ul class="gates" aria-label="驗收關卡">${gates.join("")}</ul>` : ""}
     <div class="wall-actions">
