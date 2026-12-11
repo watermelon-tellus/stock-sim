@@ -286,10 +286,11 @@ dialog{width:min(560px,100vw);max-height:92dvh;margin:auto auto 0;padding:0;bord
 dialog::backdrop{background:var(--overlay)}
 dialog[open]{animation:sheet .35s var(--ease)}
 @keyframes sheet{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
-dialog form{display:flex;flex-direction:column;max-height:92dvh}
+dialog[open]{display:flex;flex-direction:column;overflow:hidden}   /* 對話框本身不捲動，只有內容區捲動 */
+dialog form{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
 .dlg-head{display:flex;align-items:center;gap:var(--s2);padding:var(--s3) var(--s3) var(--s3) var(--s4);border-bottom:1px solid var(--line)}
 .dlg-head h2{margin:0;margin-right:auto;font-size:17px}
-.dlg-body{padding:var(--s4);display:grid;gap:var(--s4);overflow:auto}
+.dlg-body{padding:var(--s4);display:grid;gap:var(--s4);overflow:auto;position:relative}   /* 讓隱藏的無障礙標籤留在內容區，不撐出對話框下方的空白 */
 .help section{display:grid;gap:6px}
 .help h3{margin:0;font-size:15px}
 .help p,.help ul{margin:0;font-size:14px;line-height:1.7;color:var(--mute)}
