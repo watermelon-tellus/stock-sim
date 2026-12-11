@@ -290,7 +290,7 @@ dialog form{display:flex;flex-direction:column;max-height:92dvh}
 .dlg-body{padding:var(--s4);display:grid;gap:var(--s4);overflow:auto}
 .dlg-foot{display:flex;gap:var(--s2);justify-content:flex-end;padding:var(--s3) var(--s4) calc(var(--s3) + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 .dlg-foot .spacer{margin-right:auto}
-.field{display:grid;gap:6px;min-width:0}
+.field{display:grid;gap:6px;min-width:0;align-content:start}   /* 同列欄位提示長短不一時，輸入框仍對齊 */
 .field label,.field .lab{font-size:13px;font-weight:600;color:var(--mute)}
 .field input,.field select,.field textarea{min-height:44px;width:100%;padding:0 var(--s3);background:var(--sunk);border:1px solid var(--line-2);border-radius:var(--r);caret-color:var(--accent)}
 .field textarea{padding:var(--s2) var(--s3);min-height:120px;font:13px/1.5 var(--num);resize:vertical}
@@ -301,6 +301,8 @@ dialog form{display:flex;flex-direction:column;max-height:92dvh}
 .err{font-size:13px;color:var(--up);margin:0}
 .err:empty{display:none}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3)}
+.grid2>.field,.grid2>.check{grid-row:span 3}
+.grid2>.field{grid-template-rows:subgrid;row-gap:6px}   /* 同列的標籤、輸入框、提示共用列高，換行長短不同也對齊 */
 .check{display:flex;align-items:center;gap:var(--s2);font-size:14px;min-height:32px;cursor:pointer}
 .check input{width:18px;height:18px;accent-color:var(--amber);flex:none}
 .seg{display:flex;border:1px solid var(--line-2);border-radius:var(--r);overflow:hidden}
@@ -358,7 +360,7 @@ fieldset.group legend{font-size:13px;font-weight:700;color:var(--mute);padding:0
   .layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:var(--s5);align-items:start}
 }
 /* 主欄寬度不足時，收起側欄已有的欄位（已領息→配息清單、產業→產業分布），避免表格橫向捲動 */
-.primary{container-type:inline-size;min-width:0}
+.main-col{container-type:inline-size;min-width:0}
 @container (max-width:879px){
   .hold td,.hold th button,.hold th span.plain{padding-left:10px;padding-right:10px}
   .hold:not(.strat) thead th:nth-child(8),.hold:not(.strat) tr.h-row td:nth-child(9),
@@ -412,7 +414,7 @@ fieldset.group legend{font-size:13px;font-weight:700;color:var(--mute);padding:0
   </nav>
 
   <div class="layout">
-    <div class="primary">
+    <div class="primary main-col">
       <section class="wall" id="wall" role="tabpanel" aria-live="polite"></section>
       <div id="mainList"></div>
     </div>
@@ -665,7 +667,7 @@ fieldset.group legend{font-size:13px;font-weight:700;color:var(--mute);padding:0
           <label class="check" style="align-self:end"><input type="checkbox" id="sNhi">扣二代健保 2.11%</label>
         </div></fieldset>
       <fieldset class="group"><legend>投資計畫（模型月度名單）</legend>
-        <p class="hint" style="margin:0">依你自己的計畫填寫；留空的項目不顯示關卡、不做檢查。只存在這台裝置與你的備份。</p>
+        <p class="chip" style="margin:0">依你自己的計畫填寫；留空的項目不顯示關卡、不做檢查。只存在這台裝置與你的備份。</p>
         <div class="grid2">
           <div class="field"><label for="plPaper">紙上模擬期（月）</label><input id="plPaper" data-plan="paper" type="number" min="1" max="120" step="1" inputmode="numeric"></div>
           <div class="field"><label for="plEval">最短評估期（月）</label><input id="plEval" data-plan="eval" type="number" min="1" max="240" step="1" inputmode="numeric"></div>
