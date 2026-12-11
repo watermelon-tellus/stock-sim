@@ -3,7 +3,7 @@
  * - 字型、圖示、manifest：快取優先
  * - api/（本機代理）：只走網路；Worker 在別的網域，不經過這裡；離線時回傳 503 JSON，網頁會沿用上次報價
  */
-const VERSION = "v8-2026-12-11";
+const VERSION = "v9-2026-12-11";
 const CACHE = `stock-sim-${VERSION}`;
 // 相對於 service worker 所在位置，所以放在 GitHub Pages 子路徑（/repo/）也能用
 const BASE = new URL("./", self.location).pathname;

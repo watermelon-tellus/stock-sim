@@ -550,6 +550,7 @@ fieldset.group legend{font-size:13px;font-weight:700;color:var(--mute);padding:0
       <section><h3>報價與手機</h3>
         <ul>
           <li>即時報價：在「設定 → 行情代理」填入 Worker 網址和金鑰。</li>
+          <li>圖表除了每期期末，還會畫期中每週五的收盤；第一次補抓過去的月份會花比較久。</li>
           <li>收盤價和配息：在電腦執行 <code>python stock-proxy.py</code>，用 <code>http://127.0.0.1:8765/</code> 開啟時才抓得到。</li>
           <li>換裝置：在一台按「匯出備份 JSON」，在另一台按「匯入備份」。金鑰不會跟著備份走。</li>
         </ul></section>
@@ -1120,6 +1121,27 @@ function strategySeries(s) {
   });
   return { out, icRun: run, months: Math.max(0, s.periods.length - 1) };
 }
+/** 第 k 期期間內（不含頭尾）每週五的日期，用來在圖上多畫幾個點 */
+function weeklyDates(s, k) {
+  const p = s.periods[k], end = s.periods[k + 1]?.entry || todayStr(), out = [];
+  for (let d = addDays(p.entry, 1); d < end; d = addDays(d, 1)) if (new Date(d + "T00:00:00").getDay() === 5) out.push(d);
+  return out;
+}
+/** 期中某個週五收盤時的本期淨報酬與 0050 報酬（任一檔缺價、或已到下一期就不畫這一點） */
+function partialAt(s, k, r, d) {
+  const p = s.periods[k], at = state.closes[d]?.date;
+  const from = state.closes[p.entry]?.date || p.entry, end = r.endDate || todayStr();
+  if (!at || at <= from || at >= end || p.benchRet != null) return null;
+  let g = 0, w = 0;
+  for (const row of r.rows) {
+    const px = closeOf(d, row.code);
+    if (!row.entry || px == null) return null;
+    g += row.w * ((px + divBetween(row.code, from, at).cash) / row.entry - 1); w += row.w;
+  }
+  const bEntry = closeOf(p.entry, BENCH), bPx = closeOf(d, BENCH);
+  if (!w || !bEntry || bPx == null) return null;
+  return { x: at, net: g / w - r.cost, bench: (bPx + divBetween(BENCH, from, at).cash) / bEntry - 1 };
+}
 /** 以淨值序列計算最大回撤（峰值到谷底），回傳 { mdd, peak, trough } */
 function maxDrawdown(points) {
   let mdd = 0, at = { peak: points[0], trough: points[0] }, curPeak = points[0];
@@ -1131,13 +1153,22 @@ function maxDrawdown(points) {
   return { mdd, ...at };
 }
 function perfStats(s, out) {
-  const pts = [{ x: s.periods[0].entryDate || s.periods[0].entry, m: 1, b: 1 },
-    ...out.filter((r) => r.net != null && r.bench != null).map((r) => ({ x: r.closed ? r.endDate : todayStr(), m: 1 + r.cumModel, b: 1 + r.cumBench }))];
-  const n = pts.length - 1;
+  const pts = [{ x: s.periods[0].entryDate || s.periods[0].entry, m: 1, b: 1 }];
+  for (const r of out) {
+    if (r.net == null || r.bench == null) continue;
+    const m0 = (1 + r.cumModel) / (1 + r.net), b0 = (1 + r.cumBench) / (1 + r.bench);   // 本期開始時的累積淨值
+    for (const d of weeklyDates(s, r.k)) {
+      const q = partialAt(s, r.k, r, d);
+      if (q && q.x > pts[pts.length - 1].x) pts.push({ x: q.x, m: m0 * (1 + q.net), b: b0 * (1 + q.bench), mid: true });
+    }
+    pts.push({ x: r.closed ? r.endDate : todayStr(), m: 1 + r.cumModel, b: 1 + r.cumBench });
+  }
+  const n = pts.filter((p) => !p.mid).length - 1;   // 期數（年化用），不含期中的週點
   const last = pts[pts.length - 1];
   const both = out.filter((r) => r.net != null && r.bench != null);
   const closedBoth = both.filter((r) => r.closed);
-  const ddM = maxDrawdown(pts.map((p) => ({ x: p.x, v: p.m }))), ddB = maxDrawdown(pts.map((p) => ({ x: p.x, v: p.b })));
+  const ends = pts.filter((p) => !p.mid);   // 表中的最大回撤依計畫書以每期期末計算；圖才畫期中週點
+  const ddM = maxDrawdown(ends.map((p) => ({ x: p.x, v: p.m }))), ddB = maxDrawdown(ends.map((p) => ({ x: p.x, v: p.b })));
   const ann = (v) => n >= 12 ? Math.pow(v, 12 / n) - 1 : null;
   return {
     pts, n, cumM: last.m - 1, cumB: last.b - 1, excess: (last.m - 1) - (last.b - 1),
@@ -1230,7 +1261,9 @@ async function ensureCloses() {
       const codes = [...p.holdings.map((h) => h.code), BENCH];
       const prev = s.periods[k - 1];
       if (prev) codes.push(...prev.holdings.map((h) => h.code));
-      for (const c of codes) if (!(c in (state.closes[p.entry]?.px || {}))) (need.get(p.entry) || need.set(p.entry, new Set()).get(p.entry)).add(c);
+      const want = (d, cs) => { for (const c of cs) if (!(c in (state.closes[d]?.px || {}))) (need.get(d) || need.set(d, new Set()).get(d)).add(c); };
+      want(p.entry, codes);
+      for (const d of weeklyDates(s, k)) want(d, [...p.holdings.map((h) => h.code), BENCH]);   // 期中每週一點，只畫圖與算回撤
     });
   }
   const jobs = [...need].filter(([d]) => d <= today && !(closeMiss[d] > Date.now() - 600000));
@@ -1674,9 +1707,11 @@ function renderStrategy(s, prevPrices = {}) {
   const indRows = [...inds].sort((a, b) => b[1] - a[1]);
   const cap = plan().indCap, indScale = cap ?? Math.max(1, ...indRows.map((r) => r[1]));
   $("#side").innerHTML = `<div class="sec-head"><h2>模型 vs 0050</h2></div>
-    <h3 class="chart-h">累積報酬<span>每期期末淨值・含配息・模型已扣換股成本</span></h3>
+    <h3 class="chart-h">累積報酬<span>每週收盤＋每期期末・含配息・模型已扣換股成本</span></h3>
     ${lead}
     ${lineChart(cumSeries, { fmt: pct, tick: pctTick, empty: "至少需要一期有報酬才會畫出走勢。" })}
+    <h3 class="chart-h">超額報酬（pp）<span>模型累積 − 0050 累積，0 以上代表領先</span></h3>
+    ${lineChart([{ pts: P.map((q) => ({ x: q.x, y: q.m - q.b })), color: "auto", label: "模型 − 0050" }], { fmt: fmtPP, tick: (v, st) => `${(v * 100).toFixed(Math.round(st * 1000) % 10 ? 1 : 0)}`, h: 200, empty: "至少需要一期有報酬才會畫出超額報酬。" })}
     <h3 class="chart-h">回撤<span>比之前最高點跌了多少，越往下越深</span></h3>
     ${lineChart(ddSeriesAll, { fmt: pct, tick: pctTick, h: 200, area: true, empty: "至少需要一期有報酬才會畫出回撤。" })}
     <table class="log" style="margin-top:var(--s3)"><caption class="sr">模型與 0050 的績效指標</caption>
@@ -1689,7 +1724,7 @@ function renderStrategy(s, prevPrices = {}) {
         <tr><th scope="row">平均月超額</th><td class="num ${tone(st.avgExcess)}" colspan="2">${fmtPP(st.avgExcess)}</td></tr>
         <tr><th scope="row">月勝率</th><td class="num" colspan="2">${st.winN ? `${st.win} / ${st.winN}（${Math.round(st.win / st.winN * 100)}%）` : "尚無結算月份"}</td></tr>
       </tbody></table>
-    <p class="chip">回撤以每期期末淨值計算（與計畫書相同）；進行中的一期以即時價計入。</p>
+    <p class="chip">表中最大回撤以每期期末淨值計算（與計畫書相同），圖上另含期中每週收盤，所以圖可能比表更深；進行中的一期以即時價計入。</p>
     <div class="sec-head"><h2>月度紀錄</h2></div>
     <table class="log"><caption class="sr">各期模型淨報酬、0050 報酬與 Rank IC</caption>
       <thead><tr><th scope="col">持有月份</th><th scope="col">模型</th><th scope="col">0050</th><th scope="col">超額</th><th scope="col">IC</th></tr></thead>
