@@ -169,11 +169,6 @@ button,input,select,textarea{font:inherit;color:inherit}
 .per small{display:block;font-size:11px;color:var(--mute)}
 .per[aria-pressed="true"]{border-color:var(--amber);box-shadow:inset 0 0 0 1px var(--amber)}
 .per .live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--down);margin-left:6px;vertical-align:1px}
-.views{display:flex;border:1px solid var(--line-2);border-radius:var(--r);overflow:hidden;margin-bottom:var(--s2)}
-.views button{flex:1;min-height:36px;border:0;background:transparent;color:var(--mute);font-weight:600;font-size:13px;cursor:pointer}
-.views button+button{border-left:1px solid var(--line-2)}
-.views button[aria-pressed="true"]{background:var(--amber);color:var(--amber-ink)}
-.views button:focus-visible{outline:2px solid var(--focus);outline-offset:-3px}
 
 /* ---------- 持倉表（單一字級，以字重與反白分層） ---------- */
 .sec-head{display:flex;align-items:center;gap:var(--s2);margin:var(--s6) 0 var(--s3);flex-wrap:wrap}
@@ -239,8 +234,19 @@ tr.lots td{padding:0;background:var(--sunk);text-align:left;white-space:normal}
 .empty p{margin:0 0 var(--s4)}
 
 /* ---------- 側欄：圖表（固定比例，避免版面跳動） ---------- */
-.chart-box{position:relative;aspect-ratio:16/7;border:1px solid var(--line);border-radius:var(--r);background:var(--board);overflow:hidden}
+.chart-box{position:relative;aspect-ratio:16/7;border:1px solid var(--line);border-radius:var(--r);background:var(--board);overflow:hidden;touch-action:pan-y}
 .chart-box svg{position:absolute;inset:0;width:100%;height:100%}
+.chart-box svg text{fill:var(--dim);font:20px var(--num)}
+.chart-box .grid{stroke:var(--line);stroke-width:1}
+.chart-box .zero{stroke:var(--line-3);stroke-width:1.5}
+.chart-box .xh{stroke:var(--mute);stroke-width:1.5}
+.chart-box .tip{position:absolute;top:6px;pointer-events:none;background:var(--panel);border:1px solid var(--line-2);border-radius:var(--r);
+  padding:6px 10px;font-size:12px;line-height:1.6;white-space:nowrap;box-shadow:var(--shadow)}
+.chart-box .tip div{display:flex;gap:var(--s3);justify-content:space-between;color:var(--mute)}
+.chart-box .tip .num{color:var(--bone)}
+.chart-h{margin:var(--s4) 0 var(--s2);font-size:14px;font-weight:700;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px var(--s2)}
+.chart-h span{font-size:12px;font-weight:400;color:var(--dim)}
+.chart-lead{margin:0 0 var(--s2);font-size:13px;color:var(--mute)}
 .chart-box .ph{position:absolute;inset:0;display:grid;place-items:center;padding:var(--s4);text-align:center;color:var(--mute);font-size:14px}
 .legend{display:flex;flex-wrap:wrap;gap:var(--s1) var(--s4);margin:var(--s2) 0 0;padding:0;list-style:none;font-size:13px;color:var(--mute)}
 .legend i{display:inline-block;width:14px;height:3px;margin-right:6px;vertical-align:4px}
@@ -764,7 +770,7 @@ const ALERT_RESET = 0.01;   // 停利停損觸發後回落 1% 才重新武裝
 const PALETTE = ["#F2B640","#6FA8FF","#9BA4B5","#C38BFF","#4FD1C5","#FF9F5A","#7C8699","#F27FB0"];
 
 let state, quotes = {}, liveCodes = new Set(), proxyOk = null, lastFetch = 0;
-let sort = { key: "pl", dir: "desc" }, sSort = { key: "rank", dir: "asc" }, chartView = "cum";
+let sort = { key: "pl", dir: "desc" }, sSort = { key: "rank", dir: "asc" };
 let expanded = new Set(), viewPeriod = {}, editingLotId = null, editingSellId = null, editingPeriod = null, alertCode = null, timer = null;
 let closeBusy = false, closeMiss = {}, divBusy = false, divMiss = 0, listParsed = null, numCtx = null, installEvt = null;
 
@@ -1526,7 +1532,7 @@ function renderLots(p, prevPrices = {}) {
       : `<p class="chip">${divBusy ? "更新中…" : "持有期間尚無除息紀錄。"}</p>`}`}
     <div class="sec-head"><h2>每日總損益快照</h2></div>
     ${lineChart([{ pts: (state.snapshots[p.id] || []).map((s) => ({ x: s.d, y: s.net })), color: "auto", label: "總損益" }],
-      { fmt: fmtSigned, empty: "取得報價後，每個交易日會自動記錄一筆快照；累積兩天以上就會出現走勢。" })}`;
+      { fmt: fmtSigned, tick: (v) => Math.abs(v) >= 10000 ? `${+(v / 10000).toFixed(1)} 萬` : fmtInt(v), empty: "取得報價後，每個交易日會自動記錄一筆快照；累積兩天以上就會出現走勢。" })}`;
 }
 function holdingDetail(r) {
   const al = state.alerts[r.code];
@@ -1651,17 +1657,16 @@ function renderStrategy(s, prevPrices = {}) {
     <p class="chip">成本＝新進 ${fmtPct(v.buys)}＋出清 ${fmtPct(v.sells)}（手續費 ${(BASE_FEE * s.feeDisc / 10 * 100).toFixed(4)}%、證交稅、單邊滑價 ${(s.slip * 100).toFixed(2)}%）。續抱股不重新調回等權。「N 股」為模擬資金 ${fmtInt(s.capital)} 元等權配置可買的零股數。</p>`;
   $("#mainList").innerHTML = html;
 
-  // 側欄：比較圖（累積／超額／回撤）＋績效指標
+  // 側欄：累積報酬圖＋回撤圖＋績效指標
   const P = st.pts;
   const ddSeries = (key) => { let pk = P[0][key]; return P.map((q) => { pk = Math.max(pk, q[key]); return { x: q.x, y: q[key] / pk - 1 }; }); };
-  const views = {
-    cum: { title: "累積報酬", series: [{ pts: P.map((q) => ({ x: q.x, y: q.m - 1 })), color: "var(--amber)", label: "模型（扣成本）" },
-      { pts: P.map((q) => ({ x: q.x, y: q.b - 1 })), color: "var(--s-bench)", label: "0050（含息）", dash: true }], fmt: (y) => fmtPct(y, 1) },
-    ex: { title: "超額報酬", series: [{ pts: P.map((q) => ({ x: q.x, y: q.m - q.b })), color: "auto", label: "模型 − 0050" }], fmt: fmtPP },
-    dd: { title: "回撤", series: [{ pts: ddSeries("m"), color: "var(--amber)", label: "模型回撤" },
-      { pts: ddSeries("b"), color: "var(--s-bench)", label: "0050 回撤", dash: true }], fmt: (y) => fmtPct(y, 1) },
-  };
-  const cv = views[chartView] || views.cum;
+  const pct = (y) => fmtPct(y, 1);
+  const pctTick = (v, step) => `${(v * 100).toFixed(Math.round(step * 1000) % 10 ? 1 : 0)}%`;   // 軸上不加正號、整數就不帶小數
+  const cumSeries = [{ pts: P.map((q) => ({ x: q.x, y: q.m - 1 })), color: "var(--amber)", label: "模型（扣成本）" },
+    { pts: P.map((q) => ({ x: q.x, y: q.b - 1 })), color: "var(--s-bench)", label: "0050（含息）", dash: true }];
+  const ddSeriesAll = [{ pts: ddSeries("m"), color: "var(--amber)", label: "模型" },
+    { pts: ddSeries("b"), color: "var(--s-bench)", label: "0050", dash: true }];
+  const lead = st.n && finite(st.excess) ? `<p class="chart-lead">目前模型${st.excess >= 0 ? "領先" : "落後"} 0050 <b class="num">${(Math.abs(st.excess) * 100).toFixed(1)} pp</b>（兩條線的垂直距離）</p>` : "";
   const ddTxt = (d) => d.mdd < 0 ? `${fmtPct(d.mdd, 1)}<div class="chip">${mmdd(d.peak.x)} → ${mmdd(d.trough.x)}</div>` : "0.0%";
   const up = upcomingDivs(cur.rows.map((r) => r.code).concat(BENCH), null).filter((x) => x.e.date > todayStr() || x.e.status === "upcoming");
   const inds = new Map();
@@ -1669,8 +1674,11 @@ function renderStrategy(s, prevPrices = {}) {
   const indRows = [...inds].sort((a, b) => b[1] - a[1]);
   const cap = plan().indCap, indScale = cap ?? Math.max(1, ...indRows.map((r) => r[1]));
   $("#side").innerHTML = `<div class="sec-head"><h2>模型 vs 0050</h2></div>
-    <div class="views" role="group" aria-label="圖表檢視">${Object.entries(views).map(([k, x]) => `<button type="button" data-chart="${k}" aria-pressed="${k === chartView}">${x.title}</button>`).join("")}</div>
-    ${lineChart(cv.series, { fmt: cv.fmt, empty: "至少需要一期有報酬才會畫出走勢。", signed: chartView !== "cum" })}
+    <h3 class="chart-h">累積報酬<span>每期期末淨值・含配息・模型已扣換股成本</span></h3>
+    ${lead}
+    ${lineChart(cumSeries, { fmt: pct, tick: pctTick, empty: "至少需要一期有報酬才會畫出走勢。" })}
+    <h3 class="chart-h">回撤<span>比之前最高點跌了多少，越往下越深</span></h3>
+    ${lineChart(ddSeriesAll, { fmt: pct, tick: pctTick, h: 200, area: true, empty: "至少需要一期有報酬才會畫出回撤。" })}
     <table class="log" style="margin-top:var(--s3)"><caption class="sr">模型與 0050 的績效指標</caption>
       <thead><tr><th scope="col">指標</th><th scope="col">模型</th><th scope="col">0050</th></tr></thead>
       <tbody>
@@ -1697,29 +1705,61 @@ function renderStrategy(s, prevPrices = {}) {
 }
 
 /** 折線圖（SVG，置於固定比例容器中）。series: [{pts:[{x,y}], color, label, dash}] */
-function lineChart(series, { fmt, empty }) {
-  const valid = series.filter((s) => s.pts.length >= 2);
-  if (!valid.length) return `<div class="chart-box"><div class="ph">${esc(empty)}</div></div>`;
-  const W = 640, H = 280, P = { l: 8, r: 8, t: 20, b: 20 };
-  const all = valid.flatMap((s) => s.pts.map((p) => p.y));
-  const lo = Math.min(0, ...all), hi = Math.max(0, ...all), span = hi - lo || 1;
-  const n = Math.max(...valid.map((s) => s.pts.length));
-  const x = (i) => P.l + (i / (n - 1)) * (W - P.l - P.r);
-  const y = (v) => P.t + (1 - (v - lo) / span) * (H - P.t - P.b);
-  const paths = valid.map((s) => {
-    const last = s.pts[s.pts.length - 1].y;
-    const col = s.color === "auto" ? (last >= 0 ? "var(--up)" : "var(--down)") : s.color;
-    const d = s.pts.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.y).toFixed(1)}`).join("");
-    return `<path d="${d}" fill="none" stroke="${col}" stroke-width="2.25" ${s.dash ? 'stroke-dasharray="6 4"' : ""} vector-effect="non-scaling-stroke"/>`;
-  }).join("");
-  const first = valid[0].pts[0].x, lastX = valid[0].pts[valid[0].pts.length - 1].x;
-  const desc = valid.map((s) => `${s.label} 最新 ${fmt(s.pts[s.pts.length - 1].y)}`).join("，");
-  const swatch = (s) => s.color === "auto" ? (s.pts[s.pts.length - 1].y >= 0 ? "var(--up)" : "var(--down)") : s.color;
-  return `<div class="chart-box"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(first)} 至 ${esc(lastX)}：${esc(desc)}">
-      <line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line-2)" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>${paths}</svg></div>
-    <ul class="legend">${valid.map((s) => `<li><i class="${s.dash ? "dash" : ""}" style="background:${swatch(s)};color:${swatch(s)}"></i>${esc(s.label)} <span class="num ${tone(s.pts[s.pts.length - 1].y)}">${fmt(s.pts[s.pts.length - 1].y)}</span></li>`).join("")}
-      <li class="num">${esc(first)} → ${esc(lastX)}</li></ul>`;
+/** 刻度取整：回傳 [下限, 上限, 間距]，約 4 格 */
+function niceRange(lo, hi) {
+  const raw = (hi - lo || Math.abs(hi) || 0.01) / 4, mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((v) => v >= raw - 1e-12);
+  return [Math.floor(lo / step + 1e-9) * step, Math.ceil(hi / step - 1e-9) * step, step];
 }
+/** 折線圖（SVG 依容器等比縮放，文字與圓點不變形）。series: [{pts:[{x,y}], color, label, dash}]；
+ *  滑過或點按會顯示該期數值（見 #side／#mainList 上的 pointer 事件） */
+function lineChart(series, { fmt, tick = fmt, empty, h = 280, area = false }) {
+  const W = 640, H = h, box = `class="chart-box" style="aspect-ratio:${W}/${H}"`;
+  const valid = series.filter((s) => s.pts.length >= 2);
+  if (!valid.length) return `<div ${box}><div class="ph">${esc(empty)}</div></div>`;
+  const P = { l: 70, r: 18, t: 18, b: 38 };
+  const all = valid.flatMap((s) => s.pts.map((p) => p.y)).filter(finite);
+  const [lo, hi, step] = niceRange(Math.min(0, ...all), Math.max(0, ...all));
+  const n = Math.max(...valid.map((s) => s.pts.length));
+  const x = (i) => P.l + (n > 1 ? i / (n - 1) : 0.5) * (W - P.l - P.r);
+  const y = (v) => P.t + (1 - (v - lo) / (hi - lo || 1)) * (H - P.t - P.b);
+  const col = (s) => s.color === "auto" ? (s.pts[s.pts.length - 1].y >= 0 ? "var(--up)" : "var(--down)") : s.color;
+  const grid = Array.from({ length: Math.round((hi - lo) / step) + 1 }, (_, k) => lo + k * step).map((v) =>
+    `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}" class="${Math.abs(v) < step / 2 ? "zero" : "grid"}"/>
+     <text x="${P.l - 10}" y="${y(v) + 7}" text-anchor="end">${esc(tick(Math.abs(v) < step / 2 ? 0 : v, step))}</text>`).join("");
+  const xs = valid[0].pts.map((p) => p.x);
+  const every = Math.ceil(n / 6);   // 最多約 6 個日期標籤
+  const xl = xs.map((d, i) => (i % every === 0 || i === n - 1) && !(i !== n - 1 && n - 1 - i < every / 2)
+    ? `<text x="${x(i)}" y="${H - 12}" text-anchor="${i === 0 ? "start" : i === n - 1 ? "end" : "middle"}">${esc(mmdd(d))}</text>` : "").join("");
+  const line = (s) => s.pts.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.y).toFixed(1)}`).join("");
+  const fill = area ? `<path d="${line(valid[0])}L${x(valid[0].pts.length - 1)},${y(0)}L${x(0)},${y(0)}Z" fill="${col(valid[0])}" opacity=".12"/>` : "";
+  const paths = valid.map((s) => `<path d="${line(s)}" fill="none" stroke="${col(s)}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" ${s.dash ? 'stroke-dasharray="8 6"' : ""}/>`).join("");
+  const dots = valid.map((s) => { const k = s.pts.length - 1; return `<circle cx="${x(k)}" cy="${y(s.pts[k].y)}" r="6" fill="${col(s)}" stroke="var(--board)" stroke-width="3"/>`; }).join("");
+  const tip = xs.map((d, i) => ({ d: mmdd(d), v: valid.map((s) => [s.label, s.pts[i] ? fmt(s.pts[i].y) : "—"]) }));
+  const desc = valid.map((s) => `${s.label} 最新 ${fmt(s.pts[s.pts.length - 1].y)}`).join("，");
+  return `<div ${box} data-tip="${esc(JSON.stringify({ tip, l: P.l, r: P.r, W, n }))}"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(xs[0])} 至 ${esc(xs[n - 1])}：${esc(desc)}">
+      ${grid}${xl}${fill}${paths}${dots}<line class="xh" x1="0" x2="0" y1="${P.t}" y2="${H - P.b}" hidden/></svg><div class="tip" hidden></div></div>
+    <ul class="legend">${valid.map((s) => `<li><i class="${s.dash ? "dash" : ""}" style="background:${col(s)};color:${col(s)}"></i>${esc(s.label)} <span class="num ${tone(s.pts[s.pts.length - 1].y)}">${fmt(s.pts[s.pts.length - 1].y)}</span></li>`).join("")}</ul>`;
+}
+/** 圖表滑過／點按：顯示最接近那一期的數值與垂直參考線 */
+function chartHover(e) {
+  if (e.type === "pointerleave" && !e.target.matches?.(".chart-box")) return;   // 只在離開整張圖時收起
+  const box = e.type === "pointerleave" ? null : e.target.closest?.(".chart-box[data-tip]");
+  document.querySelectorAll(".chart-box .tip:not([hidden])").forEach((t) => { if (t.parentElement !== box) { t.hidden = true; t.parentElement.querySelector(".xh").setAttribute("hidden", ""); } });
+  if (!box || e.type === "pointerleave") return;
+  const g = JSON.parse(box.dataset.tip), r = box.getBoundingClientRect();
+  const u = (e.clientX - r.left) / r.width * g.W;
+  const i = Math.max(0, Math.min(g.n - 1, Math.round((u - g.l) / (g.W - g.l - g.r) * (g.n - 1))));
+  const xu = g.l + (g.n > 1 ? i / (g.n - 1) : 0.5) * (g.W - g.l - g.r);
+  const xh = box.querySelector(".xh"); xh.setAttribute("x1", xu); xh.setAttribute("x2", xu); xh.removeAttribute("hidden");
+  const t = box.querySelector(".tip"), row = g.tip[i];
+  t.innerHTML = `<b>${esc(row.d)}</b>${row.v.map(([k, v]) => `<div>${esc(k)}<span class="num">${esc(v)}</span></div>`).join("")}`;
+  t.hidden = false;
+  const px = xu / g.W * r.width;
+  t.style.left = Math.min(Math.max(4, px - t.offsetWidth / 2), r.width - t.offsetWidth - 4) + "px";
+}
+for (const ev of ["pointermove", "pointerdown"]) document.addEventListener(ev, chartHover);
+document.addEventListener("pointerleave", chartHover, true);
 
 /* ====================================================================
  * 7. 名單解析（CSV / 貼上的表格文字）
@@ -1820,7 +1860,6 @@ document.addEventListener("click", (e) => {
   }
   if (t.dataset.exp) { const c = t.dataset.exp; expanded.has(c) ? expanded.delete(c) : expanded.add(c); render(); $(`[data-exp="${c}"]`)?.focus(); return; }
   if (t.dataset.view) { viewPeriod[active().id] = +t.dataset.view; render(); $(`[data-view="${t.dataset.view}"]`)?.focus(); return; }
-  if (t.dataset.chart) { chartView = t.dataset.chart; render(); $(`[data-chart="${chartView}"]`)?.focus(); return; }
   if (t.dataset.per) return openPeriod(t.dataset.per);
   if (t.dataset.manual) return openManual(t.dataset.manual);
   if (t.dataset.alert) return openAlert(t.dataset.alert);
