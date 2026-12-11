@@ -38,6 +38,7 @@
   --amber:#F2B640; --amber-hi:#FFC857; --amber-ink:#1A1204; --accent:#F2B640; --focus:#F2B640;
   --up:#FF5A5C; --down:#2FCB74; --flash-up:rgba(255,90,92,.55); --flash-down:rgba(47,203,116,.5);
   --live-halo:rgba(47,203,116,.2); --overlay:rgba(3,6,12,.72); --dock:rgba(13,20,34,.96);
+  --hold:#7DB3FF; --hold-bg:rgba(125,179,255,.16);
   --toast-bg:#E9E5D8; --toast-ink:#070B14; --shadow:0 6px 20px rgba(0,0,0,.45);
   --s-bench:#6FA8FF;
 }
@@ -49,6 +50,7 @@
   --amber:#F2B640; --amber-hi:#F7C55E; --amber-ink:#1A1204; --accent:#8A5800; --focus:#9A6200;
   --up:#CF2428; --down:#0C7A41; --flash-up:rgba(207,36,40,.28); --flash-down:rgba(12,122,65,.26);
   --live-halo:rgba(12,122,65,.18); --overlay:rgba(14,21,36,.45); --dock:rgba(255,255,255,.97);
+  --hold:#1F5FBF; --hold-bg:rgba(31,95,191,.10);
   --toast-bg:#0E1524; --toast-ink:#FFFFFF; --shadow:0 6px 20px rgba(14,21,36,.18);
   --s-bench:#2F6FD6;
 }
@@ -211,7 +213,7 @@ table.hold{width:100%;border-collapse:collapse;font-size:15px}
 /* 新進／續抱：新進為反白實心，續抱為外框 */
 .st{display:inline-block;font-size:12px;font-weight:700;line-height:20px;padding:0 6px;border-radius:3px;white-space:nowrap}
 .st.new{background:var(--amber);color:var(--amber-ink)}
-.st.hold{border:1px solid var(--line-3);color:var(--mute);line-height:18px}
+.st.hold{background:var(--hold-bg);border:1px solid var(--hold);color:var(--hold);line-height:18px}
 .st.hit{background:var(--up);color:#fff}
 .st.hit.sl{background:var(--down)}
 .st.dt{border:1px solid var(--accent);color:var(--accent);line-height:18px}
@@ -584,7 +586,7 @@ fieldset.group legend{font-size:13px;font-weight:700;color:var(--mute);padding:0
       <div class="field"><span class="lab">名單來源</span>
         <div class="grid2">
           <button class="btn" type="button" id="listFileBtn"><svg class="i"><use href="#i-up"/></svg>選擇 CSV 檔</button>
-          <span class="hint" id="listFileName" style="align-self:center">支援 paper_list_*.csv、paper_lists_*.csv</span>
+          <span class="hint" id="listFileName" style="align-self:center">支援含「動作」欄（買進／續抱／賣出）的名單 CSV、paper_list(s)_*.csv</span>
         </div>
         <input type="file" id="listFile" accept=".csv,.txt,text/csv,text/plain" hidden></div>
       <div class="field"><label for="listText">或直接貼上（CSV、Excel 複製、或 PDF 表格的文字）</label>
@@ -849,6 +851,8 @@ function sanitize(raw) {
               rank: finite(h.rank) ? h.rank : null, weight: finite(h.weight) && h.weight > 0 ? h.weight : null,
               status: h.status === "續抱" ? "續抱" : "新進", sigClose: finite(h.sigClose) && h.sigClose > 0 ? h.sigClose : null,
             })),
+            exits: (Array.isArray(x.exits) ? x.exits : []).slice(0, 100).filter((h) => CODE_RE.test(code(h.code))).map((h) => ({
+              code: code(h.code), name: String(h.name || "").slice(0, 30), ind: String(h.ind || "").slice(0, 20) })),
           })).sort((a, b) => a.signal.localeCompare(b.signal)),
         };
       }
@@ -1084,7 +1088,8 @@ function periodPerf(s, k) {
   const gross = pw ? priced.reduce((a, r) => a + r.w * r.ret, 0) / pw : null;
   const divContrib = pw ? priced.reduce((a, r) => a + r.w * r.divRet, 0) / pw : 0;
   const buys = rows.filter((r) => r.isNew).reduce((a, r) => a + r.w * buyRate(s), 0);
-  const exits = prev ? prev.holdings.map((h, i) => ({ ...h, w: prevWs[i] })).filter((h) => !curSet.has(h.code)) : [];
+  const exits = prev ? prev.holdings.map((h, i) => ({ ...h, w: prevWs[i] })).filter((h) => !curSet.has(h.code))
+    : (p.exits || []).map((h) => ({ ...h, w: 0 }));   // 首期沒有上期可比對：只列出名單標示的賣出，不計成本
   const sells = exits.reduce((a, h) => a + h.w * sellRate(s, h.code), 0);
   const cost = buys + sells;
   const net = gross != null ? gross - cost : null;
@@ -1724,27 +1729,35 @@ function parseList(text) {
   if (!lines.length) throw new Error("沒有內容");
   const head = lines[0];
   const delim = head.includes("\t") ? "\t" : head.includes(",") ? "," : null;
-  const versions = new Map(); const warnings = [];
-  const push = (ver, h) => { if (!versions.has(ver)) versions.set(ver, []); versions.get(ver).push(h); };
+  const versions = new Map(), exits = new Map(); const warnings = [];
+  const add = (m, ver, h) => { if (!m.has(ver)) m.set(ver, []); m.get(ver).push(h); };
+  const push = (ver, h) => { add(versions, ver, h); if (!exits.has(ver)) exits.set(ver, []); };
   if (delim) {
     const cols = splitCsvLine(head, delim);
     const find = (...names) => cols.findIndex((c) => names.some((n) => c.replace(/\s/g, "").includes(n)));
     const iCode = find("代號", "code", "證券代號"), iName = find("名稱", "name"), iInd = find("產業", "industry");
     const iRank = find("池內排名", "順位", "排名", "rank"), iW = find("權重", "weight"), iVer = find("版本", "version");
     const iHold = cols.findIndex((c) => c.trim() === "續抱"), iStat = find("與上期相比", "狀態", "status");
-    const iClose = find("收盤");
+    const iClose = find("收盤"), iAct = find("動作", "action");
     if (iCode < 0) throw new Error("找不到「代號」欄位");
     for (const line of lines.slice(1)) {
       const f = splitCsvLine(line, delim);
       const code = String(f[iCode] || "").toUpperCase();
       if (!CODE_RE.test(code)) { if (code) warnings.push(`略過無效代號「${code.slice(0, 8)}」`); continue; }
-      const status = iStat >= 0 ? (String(f[iStat]).includes("續抱") ? "續抱" : "新進") : iHold >= 0 ? (truthy(f[iHold]) ? "續抱" : "新進") : null;
-      const num = (i) => (i >= 0 && f[i] !== "" && isFinite(+String(f[i]).replace(/,/g, ""))) ? +String(f[i]).replace(/,/g, "") : null;
+      const act = iAct >= 0 ? String(f[iAct]).trim() : "";
+      const status = iAct >= 0 ? (act.includes("續抱") ? "續抱" : "新進") : iStat >= 0 ? (String(f[iStat]).includes("續抱") ? "續抱" : "新進") : iHold >= 0 ? (truthy(f[iHold]) ? "續抱" : "新進") : null;
+      const num = (i) => {   // 接受千分位逗號與百分比（6.67% → 0.0667）
+        const t = i >= 0 ? String(f[i] ?? "").replace(/,/g, "").trim() : "";
+        const pct = t.endsWith("%"), v = +(pct ? t.slice(0, -1) : t);
+        return t && isFinite(v) ? (pct ? v / 100 : v) : null;
+      };
+      const ver = iVer >= 0 ? (f[iVer] || "未命名版本") : "名單";
+      if (act.includes("賣出")) { add(exits, ver, { code, name: iName >= 0 ? f[iName] : "", ind: cleanInd(iInd >= 0 ? f[iInd] : "") }); continue; }
       push(iVer >= 0 ? (f[iVer] || "未命名版本") : "名單", {
         code, name: iName >= 0 ? f[iName] : "", ind: cleanInd(iInd >= 0 ? f[iInd] : ""), rank: num(iRank),
         weight: num(iW), status, sigClose: num(iClose) ? Math.round(num(iClose) * 100) / 100 : null });
     }
-    return { versions, warnings, format: iVer >= 0 ? "多版本 CSV（paper_lists）" : "CSV" };
+    return { versions, exits, warnings, format: iVer >= 0 ? "多版本 CSV（paper_lists）" : iAct >= 0 ? "CSV（含買進／續抱／賣出）" : "CSV" };
   }
   for (const line of lines) {
     const t = line.split(/\s+/);
@@ -1759,7 +1772,7 @@ function parseList(text) {
       status: si >= 0 ? t[si] : null, sigClose: lastNum });
   }
   if (!versions.size) throw new Error("看不出任何股票代號");
-  return { versions, warnings, format: "表格文字" };
+  return { versions, exits, warnings, format: "表格文字" };
 }
 function dateFromName(name) {
   const m8 = name.match(/(20\d{2})(\d{2})(\d{2})/);
@@ -2123,7 +2136,7 @@ function openDivFix(key) {
 /* ---- 匯入月度名單 ---- */
 function openList() {
   listParsed = null;
-  $("#listText").value = ""; $("#listFileName").textContent = "支援 paper_list_*.csv、paper_lists_*.csv";
+  $("#listText").value = ""; $("#listFileName").textContent = "支援含「動作」欄（買進／續抱／賣出）的名單 CSV、paper_list(s)_*.csv";
   $("#listErr").textContent = ""; $("#verField").hidden = true; $("#listSave").disabled = true;
   const t = taipeiNow(); const [y, m] = t.date.split("-").map(Number);
   const sig = lastWeekdayOfMonth(m === 1 ? y - 1 : y, m === 1 ? 12 : m - 1);
@@ -2169,11 +2182,9 @@ function analyzeList(source) {
     previewList();
   } catch (err) { listParsed = null; $("#listSave").disabled = true; $("#listErr").textContent = "無法解析：" + err.message; $("#listPreview").textContent = ""; }
 }
-function currentListHoldings() {
-  if (!listParsed) return null;
-  const names = [...listParsed.versions.keys()];
-  return listParsed.versions.get(names.length > 1 ? $("#listVer").value : names[0]);
-}
+const listVerName = () => { const names = [...listParsed.versions.keys()]; return names.length > 1 ? $("#listVer").value : names[0]; };
+function currentListHoldings() { return listParsed ? listParsed.versions.get(listVerName()) : null; }
+function currentListExits() { return listParsed?.exits?.get(listVerName()) || []; }
 function previewList() {
   const hs = currentListHoldings();
   if (!hs) return;
@@ -2185,6 +2196,7 @@ function previewList() {
   const derived = prev ? hs.filter((h) => !prevSet.has(h.code)).length : null;
   const given = hs.filter((h) => h.status === "新進").length;
   const sells = prev ? prev.holdings.filter((h) => !hs.some((x) => x.code === h.code)) : [];
+  const csvExits = currentListExits();
   const inds = {}; hs.forEach((h) => (inds[h.ind || "未分類"] = (inds[h.ind || "未分類"] || 0) + 1));
   const cap = plan().indCap;
   const over = cap == null ? [] : Object.entries(inds).filter(([, c]) => c > cap);
@@ -2195,11 +2207,13 @@ function previewList() {
   if (over.length) warns.push(`產業超過 ${cap} 檔上限：${over.map(([n, c]) => `${n} ${c} 檔`).join("、")}`);
   if (wsum != null && Math.abs(wsum - 1) > 0.01) warns.push(`權重合計 ${(wsum * 100).toFixed(1)}%，將重新正規化為 100%`);
   if (prev && hs.some((h) => h.status) && derived !== given) warns.push(`名單標示新進 ${given} 檔，與上期比對為 ${derived} 檔；成本以比對結果計算`);
+  if (prev && csvExits.length && csvExits.map((h) => h.code).sort().join() !== sells.map((h) => h.code).sort().join())
+    warns.push(`名單標示賣出 ${csvExits.length} 檔，與上期比對為 ${sells.length} 檔；成本以比對結果計算`);
   if (exists) warns.push(`「${tgt.name}」已有訊號日 ${sig} 的一期，匯入會取代它`);
   if ($("#listEntry").value <= sig) warns.push("進場日應晚於訊號日");
   $("#listPreview").innerHTML = `解析為 <b>${hs.length}</b> 檔（${esc(listParsed.format)}）${wsum == null ? "・等權重" : ""}<br>
     ${prev ? `與上一期（${holdMonth(prev)}）比對：新進 <b>${derived}</b>・續抱 <b>${hs.length - derived}</b>・賣出 <b>${sells.length}</b>${sells.length ? `（${sells.map((h) => esc(h.name || h.code)).join("、")}）` : ""}`
-      : `這會是${tgt ? `「${esc(tgt.name)}」的` : "新策略的"}第一期，成本以全部買進計算。`}
+      : `這會是${tgt ? `「${esc(tgt.name)}」的` : "新策略的"}第一期，成本以全部買進計算。${csvExits.length ? `名單標示賣出 <b>${csvExits.length}</b> 檔（${csvExits.map((h) => esc(h.name || h.code)).join("、")}），只列出、不計成本。` : ""}`}
     ${warns.length ? `<ul>${warns.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}`;
   $("#listSave").disabled = !hs.length;
   $("#listSave").textContent = exists ? "取代這一期" : "加入為新的一期";
@@ -2220,7 +2234,8 @@ $("#listForm").addEventListener("submit", (e) => {
   const holdings = hs.filter((h) => !seen.has(h.code) && seen.add(h.code)).map((h) => ({ ...h, status: h.status || "新進" }));
   const i = tgt.periods.findIndex((p) => p.signal === sig);
   const per = { id: i >= 0 ? tgt.periods[i].id : uid(), signal: sig, entry, source: listParsed.source.slice(0, 80),
-    ic: i >= 0 ? tgt.periods[i].ic : null, benchRet: i >= 0 ? tgt.periods[i].benchRet : null, holdings };
+    ic: i >= 0 ? tgt.periods[i].ic : null, benchRet: i >= 0 ? tgt.periods[i].benchRet : null, holdings,
+    exits: currentListExits().filter((h) => !seen.has(h.code)).slice(0, 100) };
   if (i >= 0) tgt.periods[i] = per; else tgt.periods.push(per);
   tgt.periods.sort((a, b) => a.signal.localeCompare(b.signal));
   state.activeId = tgt.id; viewPeriod[tgt.id] = tgt.periods.indexOf(per);

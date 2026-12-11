@@ -44,7 +44,7 @@ Solid dot = live; dashed ring = delayed/close/last-known; hollow ring = manual p
 Squared board geometry: radius 3px everywhere (buttons, tabs, panels). Buttons 44px min height; tabs follow WAI-ARIA (arrow/Home/End); dialogs are native `<dialog>` bottom sheets on phone, centered ≥720px; deleted lots are struck and restorable until purged.
 
 ## Monthly model list (策略 portfolios)
-- 新進 = solid amber chip; 續抱 = outlined chip; sold names struck through in the 換股 list.
+- 新進 = solid amber chip; 續抱 = blue (--hold) outlined chip with a light tint, so the two read apart at a glance; sold names struck through in the 換股 list (taken from the CSV 動作=賣出 rows on a first period, otherwise from comparing with the previous period).
 - Gates (only those the user filled in under 設定 → 投資計畫): a ruled board strip (heavy top/bottom rule, hairline cell rules, no boxes). Each gate shows a tick track where one tick is one month (long periods use dense ticks) or 5 pp of lag to the stop threshold. Label, value and lit ticks turn --up when a stop condition trips. With no plan filled in, a single notice points to settings.
 - Period switcher: pressed button with amber inset ring; live period marked with a green dot.
 - Cumulative chart: model solid amber, 0050 dashed --s-bench; industry bars turn amber at the user's per-industry cap (if set).
