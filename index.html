@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#070B14" id="themeColor">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; connect-src 'self' https://*.workers.dev; img-src 'self' data:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; connect-src 'self' https://*.workers.dev http://127.0.0.1:8765; img-src 'self' data:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="台股與 ETF 持倉損益、配息與模型月度名單的紙上模擬">
 <link rel="manifest" href="manifest.webmanifest">
@@ -766,7 +766,7 @@ const PALETTE = ["#F2B640","#6FA8FF","#9BA4B5","#C38BFF","#4FD1C5","#FF9F5A","#7
 let state, quotes = {}, liveCodes = new Set(), proxyOk = null, lastFetch = 0;
 let sort = { key: "pl", dir: "desc" }, sSort = { key: "rank", dir: "asc" }, chartView = "cum";
 let expanded = new Set(), viewPeriod = {}, editingLotId = null, editingSellId = null, editingPeriod = null, alertCode = null, timer = null;
-let closeBusy = false, closeMiss = {}, divBusy = false, listParsed = null, numCtx = null, installEvt = null;
+let closeBusy = false, closeMiss = {}, divBusy = false, divMiss = 0, listParsed = null, numCtx = null, installEvt = null;
 
 /* ====================================================================
  * 2. 工具函式
@@ -1157,11 +1157,17 @@ function allCodes() {
 /** 行情代理：未設定網址＝同一網站（本機 stock-proxy.py）；設定後走 Cloudflare Worker */
 const isLocalHost = () => ["127.0.0.1", "localhost", "[::1]"].includes(location.hostname);
 const noApi = () => !state.settings.apiBase && (location.protocol === "file:" || !isLocalHost());
-/** 證交所會擋雲端 IP 的歷史資料（收盤價、配息）：在本機開啟時直接走本機代理，不先等 Worker 逾時；
- *  即時報價走 Worker，Worker 失敗（502 或連不上）時在本機再退回本機代理 */
+/** 證交所會擋雲端 IP 的歷史資料（收盤價、配息）：一律向這台電腦的 stock-proxy.py 拿，
+ *  在 GitHub Pages 開啟時也直接連 127.0.0.1；即時報價走 Worker，在本機時 Worker 失敗再退回本機代理 */
+const LOCAL_PROXY = "http://127.0.0.1:8765";
 const isHistory = (path) => !path.startsWith("/api/quote");
+let histOff = 0;   // 本機代理連不上的時間：10 分鐘內不再重試、不跳錯誤
+const histDown = () => histOff > Date.now() - 600000;
 async function api(path) {
-  if (state.settings.apiBase && isHistory(path) && isLocalHost()) return apiOnce(path, "");
+  if (isHistory(path)) {
+    try { return await apiOnce(path, isLocalHost() ? "" : LOCAL_PROXY); }
+    catch (e) { if (!e.status && e.name !== "AbortError") { histOff = Date.now(); e.local = true; renderFeed(); render(); } throw e; }
+  }
   try { return await apiOnce(path, state.settings.apiBase); }
   catch (e) {
     const workerDown = e.status === 502 || (!e.status && e.name !== "AbortError" && e.message !== "file");
@@ -1174,7 +1180,7 @@ async function apiOnce(path, base) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 90000);
   const headers = { Accept: "application/json" };
-  if (base && state.settings.apiKey) headers["X-Access-Key"] = state.settings.apiKey;
+  if (base && base === state.settings.apiBase && state.settings.apiKey) headers["X-Access-Key"] = state.settings.apiKey;   // 金鑰只送給 Worker
   try {
     const res = await fetch(base + path, { signal: ctrl.signal, headers });
     const body = await res.json().catch(() => ({}));
@@ -1183,6 +1189,7 @@ async function apiOnce(path, base) {
   } finally { clearTimeout(t); }
 }
 async function refreshQuotes({ silent = false } = {}) {
+  if (!silent) { histOff = 0; divMiss = 0; }   // 手動更新時重試收盤價與配息
   const codes = allCodes();
   if (!codes.length) { renderFeed(); ensureBackground(); return; }
   setBusy(true);
@@ -1208,7 +1215,7 @@ async function ensureBackground() { await ensureCloses(); await ensureDividends(
 
 /** 補齊月度名單需要的進場／期末收盤價（每個日期一次請求，代理端節流） */
 async function ensureCloses() {
-  if (closeBusy || noApi()) return;
+  if (closeBusy || location.protocol === "file:" || histDown()) return;
   const need = new Map();
   const today = todayStr();
   for (const s of state.portfolios) {
@@ -1233,12 +1240,12 @@ async function ensureCloses() {
         save(); render();
       } catch (e) { closeMiss[d] = Date.now(); if (e.status !== 404) throw e; }   // 任何失敗都 10 分鐘內不重試，避免重複跳錯
     }
-  } catch (e) { toast("收盤價補抓失敗：" + e.message); }
+  } catch (e) { if (!e.local) toast("收盤價補抓失敗：" + e.message); }
   finally { closeBusy = false; renderFeed(); }
 }
 /** 依各組合涵蓋的期間抓除權息事件；12 小時內不重抓 */
 async function ensureDividends(force = false) {
-  if (!state.settings.divOn || divBusy || noApi()) return;
+  if (!state.settings.divOn || divBusy || location.protocol === "file:" || histDown() || divMiss > Date.now() - 600000) return;
   const jobs = [];
   for (const p of state.portfolios) {
     if (!force && state.divFetched[p.id] > Date.now() - 12 * 3600e3) continue;
@@ -1279,7 +1286,7 @@ async function ensureDividends(force = false) {
       state.divFetched[p.id] = Date.now();
       save(); render();
     }
-  } catch (e) { toast("配息資料抓取失敗：" + e.message); }
+  } catch (e) { divMiss = Date.now(); if (!e.local) toast("配息資料抓取失敗：" + e.message); }   // 失敗後 10 分鐘內不重試
   finally { divBusy = false; renderFeed(); }
 }
 function setBusy(b) { document.querySelectorAll("[data-refresh]").forEach((el) => { el.disabled = b; el.setAttribute("aria-busy", b); }); $("#refreshBtn").disabled = b; }
@@ -1373,6 +1380,8 @@ function renderFeed() {
 const note = (html, warn = false) => `<p class="notice${warn ? " warn" : ""}"><svg class="i" aria-hidden="true"><use href="#i-${warn ? "alert" : "info"}"/></svg><span>${html}</span></p>`;
 const ticks = (on, total, dense) => `<div class="ticks${dense ? " dense" : ""}" aria-hidden="true">${Array.from({ length: total }, (_, i) => `<i${i < on ? ' class="on"' : ""}></i>`).join("")}</div>`;
 const segs = (...xs) => xs.filter(Boolean).map((x) => `<span class="mseg">${x}</span>`).join("・");
+const histHint = () => isLocalHost() ? `請在此資料夾執行 <code>python stock-proxy.py</code>`
+  : `收盤價與配息要由電腦抓取（證交所擋雲端主機）：在電腦執行 <code>python stock-proxy.py</code> 後重新整理；手機請在電腦抓完後用匯出／匯入同步`;
 const proxyHint = () => state.settings.apiBase
   ? `行情代理 <code>${esc(state.settings.apiBase.replace(/^https:\/\//, ""))}</code> 無法連線，請檢查設定 →「行情代理」的網址與金鑰`
   : isLocalHost() ? `請在此資料夾執行 <code>python stock-proxy.py</code> 後開啟 <code>http://127.0.0.1:8765/</code>`
@@ -1400,6 +1409,7 @@ function renderLots(p, prevPrices = {}) {
   let notice = "";
   if (tot.missing && tot.count) notice = `${tot.missing} 檔尚無價格，未計入未實現損益。${proxyOk === false || noApi() ? proxyHint() + "，或點個股現價手動輸入。" : "可點該檔現價手動輸入。"}`;
   else if (proxyOk === false && tot.count) notice = `即時報價無法連線，目前使用上次報價或手動價格。${proxyHint()}`;
+  else if (histDown() && state.settings.divOn && tot.count) notice = `配息資料暫時無法更新。${histHint()}。`;
   const hits = rows.filter((r) => state.alerts[r.code]?.tpFired || state.alerts[r.code]?.slFired);
   $("#wall").innerHTML = `
     <h2 class="wall-cap">若現在全部賣出・未實現淨損益<span>扣費稅後</span></h2>
@@ -1572,7 +1582,7 @@ function renderStrategy(s, prevPrices = {}) {
     pl.stopGap != null && `<li class="gate${lagging ? " bad" : ""}" title="一格＝落後 5 pp，滿 ${gapTicks} 格停用"><span>相對 0050 累積差距</span><b class="${lagging ? "" : tone(cur.gap)}">${fmtPP(cur.gap)}</b>${ticks(gapOn, gapTicks)}</li>`,
     pl.stopIc != null && `<li class="gate${icStop ? " bad" : ""}"><span>Rank IC 連續為負</span><b>${icRun} / ${pl.stopIc} 個月</b>${ticks(icRun, pl.stopIc)}</li>`,
   ].filter(Boolean);
-  const pendingClose = v.missing && proxyOk !== false && !noApi();
+  const pendingClose = !histDown();
 
   $("#wall").innerHTML = `
     <h2 class="wall-cap">第 ${vi + 1} 期・${holdMonth(v.p)}・模型淨報酬<span>${live ? "進行中" : "已結算"}</span></h2>
@@ -1595,7 +1605,7 @@ function renderStrategy(s, prevPrices = {}) {
     ${icStop ? note(`Rank IC 已連續 ${icRun} 個月為負，達停止條件。`, true) : ""}
     ${v.divPending ? note(`本期有 ${v.divPending} 筆上市「權息」需確認現金部分，暫未計入。`) : ""}
     ${v.signalFallback ? note(`部分個股尚無進場日收盤價，暫以名單內的訊號日收盤價代替。${pendingClose ? "正在向證交所補抓…" : ""}`) : ""}
-    ${v.missing ? note(`${v.missing} 檔缺少價格，未計入本期報酬。${proxyOk === false || noApi() ? proxyHint() + "。" : v.closed ? "期末收盤價補抓中。" : "可點該檔現價手動輸入。"}`) : ""}
+    ${v.missing ? note(`${v.missing} 檔缺少價格，未計入本期報酬。${v.closed ? (histDown() ? histHint() + "。" : "期末收盤價補抓中。") : proxyOk === false || noApi() ? proxyHint() + "。" : "可點該檔現價手動輸入。"}`) : ""}
     </div>`;
 
   let html = `<div class="sec-head"><h2>各期名單</h2></div>

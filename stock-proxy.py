@@ -322,8 +322,33 @@ def dividends(start: str, end: str, codes: set[str]) -> list[dict]:
     return sorted(out, key=lambda e: e["date"])
 
 
+def _cors_origin(origin: str) -> str | None:
+    """GitHub Pages 上的模擬器可向本機代理拿收盤價與配息（只回傳公開行情資料）"""
+    try:
+        u = urllib.parse.urlsplit(origin or "")
+    except ValueError:
+        return None
+    return origin if u.scheme == "https" and (u.hostname or "").endswith(".github.io") and not u.path else None
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "StockSim/1.0"
+
+    def _cors_headers(self):
+        origin = _cors_origin(self.headers.get("Origin", ""))
+        if origin:
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
+
+    def do_OPTIONS(self):  # 預檢：Chrome 從公開網站連本機時會要求 Allow-Private-Network
+        self.send_response(204 if _cors_origin(self.headers.get("Origin", "")) else 403)
+        self._cors_headers()
+        self.send_header("Access-Control-Allow-Methods", "GET")
+        self.send_header("Access-Control-Allow-Headers", "Accept")
+        self.send_header("Access-Control-Allow-Private-Network", "true")
+        self.send_header("Access-Control-Max-Age", "86400")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
     def log_message(self, fmt, *args):  # 精簡記錄，不輸出查詢內容以外的資訊
         print(f"[{self.log_date_time_string()}] {self.command} {self.path.split('?')[0]} -> {args[1] if len(args) > 1 else ''}")
@@ -335,6 +360,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("X-Content-Type-Options", "nosniff")
+        self._cors_headers()
         self.end_headers()
         self.wfile.write(body)
 
