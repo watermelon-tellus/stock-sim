@@ -541,7 +541,7 @@ fieldset.group legend{font-size:13px;font-weight:700;color:var(--mute);padding:0
           <li><b>買進紀錄</b>：展開該檔持股，按鉛筆修改，或按垃圾桶刪除。</li>
           <li><b>賣出紀錄</b>：在「已實現」清單按鉛筆或垃圾桶。</li>
           <li>刪除的紀錄會移到頁面下方的「已刪除」，不計入損益，按復原就能救回。按「永久清除」才會真的刪掉。</li>
-          <li>模型名單的一期在「期別設定 → 刪除此期」，整個組合在「設定」裡刪除。這兩種無法復原，建議先匯出備份。</li>
+          <li>模型名單的一期在「期別設定 → 刪除此期」，整個組合按上方分頁列的「刪除此組合」。這兩種無法復原，建議先匯出備份。</li>
         </ul></section>
       <section><h3>停利停損通知</h3>
         <p>展開持股，按鈴鐺按鈕設定停利價和停損價，並允許瀏覽器通知。價格碰到時通知一次，回落 1% 後才會再次提醒。</p></section>
@@ -1400,7 +1400,8 @@ function render(prevPrices) {
 function renderTabs() {
   $("#tabs").innerHTML = state.portfolios.map((p) => `<button class="tab" role="tab" id="tab-${esc(p.id)}" aria-controls="wall"
     aria-selected="${p.id === state.activeId}" tabindex="${p.id === state.activeId ? 0 : -1}" data-pid="${esc(p.id)}">${esc(p.name)}${p.type === "strategy" ? '<span class="kind">・月度</span>' : ""}</button>`).join("")
-    + `<button class="tab add" type="button" id="addPf"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>新組合</button>`;
+    + `<button class="tab add" type="button" id="addPf"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>新組合</button>`
+    + (state.portfolios.length > 1 ? `<button class="tab add" type="button" data-delpf="${esc(state.activeId)}" aria-label="刪除組合 ${esc(active().name)}"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>刪除此組合</button>` : "");
   $("#wall").setAttribute("aria-labelledby", "tab-" + state.activeId);
 }
 function renderFeed() {
@@ -1894,6 +1895,7 @@ document.addEventListener("click", (e) => {
   if (t.dataset.act === "list") return openList();
   if (t.dataset.pid) { state.activeId = t.dataset.pid; save(); render(); ensureBackground(); return; }
   if (t.id === "addPf") return openPf();
+  if (t.dataset.delpf) return deletePf(t.dataset.delpf);
   if (t.id === "askNotif") return askNotif();
   if (t.dataset.sort) {
     const k = t.dataset.sort, strat = t.dataset.scope === "strat";
@@ -2389,17 +2391,17 @@ function openSettings() {
       <button class="btn icon sm danger" type="button" data-delpf="${esc(p.id)}" aria-label="刪除組合 ${esc(p.name)}" ${state.portfolios.length < 2 ? "disabled" : ""}><svg class="i"><use href="#i-trash"/></svg></button></li>`).join("");
   openDlg($("#setDlg"));
 }
-$("#pfList").addEventListener("click", (e) => {
-  const b = e.target.closest("[data-delpf]"); if (!b) return;
-  const p = state.portfolios.find((x) => x.id === b.dataset.delpf);
-  if (!p) return;
+function deletePf(id) {
+  const p = state.portfolios.find((x) => x.id === id);
+  if (!p || state.portfolios.length < 2) return;
   const n = p.type === "strategy" ? `${p.periods.length} 期名單` : `${p.lots.length} 筆買進、${(p.sells || []).length} 筆賣出`;
   if (!confirm(`刪除組合「${p.name}」與其 ${n}？此動作無法復原（建議先匯出備份）。`)) return;
   state.portfolios = state.portfolios.filter((x) => x !== p);
   delete state.snapshots[p.id]; delete state.divFetched[p.id];
   if (state.activeId === p.id) state.activeId = state.portfolios[0].id;
-  save(); render(); openSettings();
-});
+  save(); render(); toast(`已刪除組合「${p.name}」`);
+  if ($("#setDlg").open) openSettings();
+}
 $("#setForm").addEventListener("change", (e) => { if (e.target.name === "theme") { state.settings.theme = e.target.value; applyTheme(); } });
 $("#setForm").addEventListener("submit", (e) => {
   e.preventDefault();
