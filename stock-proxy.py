@@ -13,6 +13,8 @@ API
                                             該日（休市則順延）多檔收盤價，月度名單的進場/期末價
     GET /api/dividends?from=20260101&to=20261231&codes=0056,00878
                                             期間內的除權息事件（已除＋已公告即將除息）
+    GET /api/daily?code=2330                近兩個月每日開高低收與成交量（TAIEX＝加權指數、TPEX＝櫃買指數）
+    GET /api/names                          上市＋上櫃全部代號與名稱（搜尋用）
 """
 
 from __future__ import annotations
@@ -51,6 +53,9 @@ DATE_RE = re.compile(r"^\d{8}$")
 MAX_CODES = 40
 UA = "Mozilla/5.0 (personal portfolio simulator)"
 SSL_CTX = ssl.create_default_context()
+# 大盤指數在 MIS 的頻道與顯示名稱
+INDEX = {"TAIEX": ("tse", "t00", "加權指數"), "TPEX": ("otc", "o00", "櫃買指數")}
+INDEX_BY_CH = {ch: code for code, (_, ch, _) in INDEX.items()}
 
 _cache: dict[str, tuple[float, object]] = {}
 _cache_lock = threading.Lock()
@@ -108,14 +113,14 @@ def first_level(levels) -> float | None:
 
 
 def quote(codes: list[str]) -> list[dict]:
-    channels = "|".join(f"{ex}_{c}.tw" for c in codes for ex in ("tse", "otc"))
+    channels = "|".join(f"{INDEX[c][0]}_{INDEX[c][1]}.tw" if c in INDEX else f"tse_{c}.tw|otc_{c}.tw" for c in codes)
     url = "https://mis.twse.com.tw/stock/api/getStockInfo.jsp?" + urllib.parse.urlencode(
         {"ex_ch": channels, "json": "1", "delay": "0", "_": int(time.time() * 1000)}
     )
     data = fetch_json(url)
     out = []
     for m in data.get("msgArray", []) if isinstance(data, dict) else []:
-        code = str(m.get("c", "")).upper()
+        code = INDEX_BY_CH.get(str(m.get("c", "")), str(m.get("c", "")).upper())
         if not CODE_RE.match(code):
             continue
         last = num(m.get("z"))
@@ -131,8 +136,9 @@ def quote(codes: list[str]) -> list[dict]:
             price, basis = prev, "prevclose"
         out.append({
             "code": code,
-            "name": m.get("n", ""),
-            "market": "上市" if m.get("ex") == "tse" else "上櫃",
+            "name": INDEX[code][2] if code in INDEX else m.get("n", ""),
+            "market": "指數" if code in INDEX else "上市" if m.get("ex") == "tse" else "上櫃",
+            "volume": None if code in INDEX else num(m.get("v")),   # 累積成交量（張）
             "price": price,
             "basis": basis,
             "prevClose": prev,
@@ -175,6 +181,107 @@ def close_on(code: str, date: str) -> dict | None:
         if row:
             return {"code": code, "date": row[0], "close": num(row[6]), "market": "上櫃"}
     return None
+
+
+def snum(text) -> float | None:
+    """有正負號的數字：'+30.00'、'-38.00'、'X0.00'（除權息）"""
+    try:
+        return float(re.sub(r"[,+X\s]", "", str(text)))
+    except (TypeError, ValueError):
+        return None
+
+
+def _months_back(n: int) -> list[str]:
+    from datetime import date as _d
+    t = _d.today()
+    out = []
+    y, m = t.year, t.month
+    for _ in range(n):
+        out.append(f"{y}{m:02d}01")
+        y, m = (y, m - 1) if m > 1 else (y - 1, 12)
+    return out[::-1]
+
+
+def _month_rows(code: str, first: str) -> tuple[str, str, list[dict]] | None:
+    """某檔某月的每日行情；回傳 (名稱, 市場, rows)。查無回傳 None。"""
+    y, mth = first[:4], first[4:6]
+    if code == "TAIEX":
+        d = fetch_json("https://www.twse.com.tw/rwd/zh/TAIEX/MI_5MINS_HIST?"
+                       + urllib.parse.urlencode({"date": first, "response": "json"}))
+        rows = [{"date": _roc_to_iso(r[0]), "open": num(r[1]), "high": num(r[2]), "low": num(r[3]), "close": num(r[4]),
+                 "change": None, "volume": None} for r in (d.get("data") or [] if isinstance(d, dict) else [])]
+        return INDEX[code][2], "指數", rows
+    if code == "TPEX":
+        d = fetch_json("https://www.tpex.org.tw/www/zh-tw/indexInfo/inx?"
+                       + urllib.parse.urlencode({"date": f"{y}/{mth}/01", "response": "json"}))
+        tables = d.get("tables", []) if isinstance(d, dict) else []
+        rows = [{"date": str(r[0]).replace("/", "-"), "open": num(r[1]), "high": num(r[2]), "low": num(r[3]), "close": num(r[4]),
+                 "change": snum(r[5]), "volume": None} for r in (tables[0].get("data", []) if tables else [])]
+        return INDEX[code][2], "指數", rows
+    known = _names_cache.get(code)
+    if not known or known[1] == "上市":
+        d = fetch_json("https://www.twse.com.tw/exchangeReport/STOCK_DAY?"
+                       + urllib.parse.urlencode({"response": "json", "date": first, "stockNo": code}))
+        if isinstance(d, dict) and d.get("stat") == "OK":
+            m = re.search(rf"{code}\s+(\S+)", d.get("title", ""))
+            rows = [{"date": _roc_to_iso(r[0]), "open": num(r[3]), "high": num(r[4]), "low": num(r[5]), "close": num(r[6]),
+                     "change": snum(r[7]), "volume": (num(r[1]) or 0) / 1000} for r in d.get("data", [])]
+            return (m.group(1) if m else ""), "上市", rows
+        if known:
+            return None
+    d = fetch_json("https://www.tpex.org.tw/www/zh-tw/afterTrading/tradingStock?"
+                   + urllib.parse.urlencode({"code": code, "date": f"{y}/{mth}/01", "response": "json"}))
+    tables = d.get("tables", []) if isinstance(d, dict) else []
+    if tables and tables[0].get("data"):
+        m = re.search(rf"{code}\s+(\S+)", tables[0].get("subtitle", ""))
+        rows = [{"date": _roc_to_iso(r[0]), "open": num(r[3]), "high": num(r[4]), "low": num(r[5]), "close": num(r[6]),
+                 "change": snum(r[7]), "volume": num(r[1])} for r in tables[0]["data"]]   # 上櫃單位已是千股＝張
+        return (m.group(1) if m else ""), "上櫃", rows
+    return None
+
+
+def daily(code: str) -> dict | None:
+    """近兩個月每日行情（新到舊排序前由舊到新），漲跌缺值時以前一日收盤推算。"""
+    name, market, rows = "", "", []
+    months = _months_back(2)
+    for i, first in enumerate(months):
+        ttl = 600 if i == len(months) - 1 else 86400
+        got = cached(f"d:{code}:{first}", ttl, lambda f=first: _month_rows(code, f))
+        if got:
+            name, market = got[0] or name, got[1]
+            rows += [r for r in got[2] if r["date"] and r["close"]]
+    if not rows:
+        return None
+    rows.sort(key=lambda r: r["date"])
+    for a, b in zip(rows, rows[1:]):
+        if b["change"] is None:
+            b["change"] = round(b["close"] - a["close"], 2)
+    return {"code": code, "name": name or _names_cache.get(code, ("",))[0], "market": market, "rows": rows}
+
+
+_names_cache: dict[str, tuple[str, str]] = {}
+LISTED_RE = re.compile(r"^(\d{4}[A-Z]?|00\d{2,4}[A-Z]?)$")
+
+
+def stock_names() -> dict[str, tuple[str, str]]:
+    """上市＋上櫃全部代號 → (名稱, 市場)；交易所 OpenAPI 每日更新。"""
+    out: dict[str, tuple[str, str]] = {}
+    for url, ck, nk, market in (
+        ("https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL", "Code", "Name", "上市"),
+        ("https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes", "SecuritiesCompanyCode", "CompanyName", "上櫃"),
+    ):
+        try:
+            data = fetch_json(url)
+        except (urllib.error.URLError, TimeoutError, socket.timeout):
+            continue
+        for row in data if isinstance(data, list) else []:
+            code = str(row.get(ck, "")).strip().upper()
+            if LISTED_RE.match(code) and code not in out:   # 只收股票與 ETF，排除權證等
+                out[code] = (str(row.get(nk, "")).strip()[:20], market)
+    if out:
+        _names_cache.clear()
+        _names_cache.update(out)
+    return out
 
 
 def market_closes(date: str) -> dict[str, float]:
@@ -401,6 +508,21 @@ class Handler(BaseHTTPRequestHandler):
                 if int(b[:4]) * 12 + int(b[4:6]) - int(a[:4]) * 12 - int(a[4:6]) > 36:
                     return self.send_json(400, {"error": "查詢區間最長 36 個月"})
                 return self.send_json(200, {"events": dividends(a, b, codes)})
+            if parsed.path == "/api/daily":
+                code = qs.get("code", [""])[0].strip().upper()
+                if not CODE_RE.match(code):
+                    return self.send_json(400, {"error": "代號格式錯誤"})
+                data = daily(code)
+                if not data:
+                    return self.send_json(404, {"error": f"查無 {code} 的每日行情"})
+                return self.send_json(200, data)
+            if parsed.path == "/api/names":
+                data = cached("names", 12 * 3600, stock_names)
+                if not data:
+                    with _cache_lock:
+                        _cache.pop("names", None)   # 失敗不快取，下次再試
+                    return self.send_json(502, {"error": "無法取得代號清單"})
+                return self.send_json(200, {"names": {c: [n, m] for c, (n, m) in data.items()}})
             if parsed.path in STATIC:
                 path, ctype = STATIC[parsed.path]
                 body = path.read_bytes()

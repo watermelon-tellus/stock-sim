@@ -116,6 +116,36 @@ button,input,select,textarea{font:inherit;color:inherit}
 .tab[aria-selected="true"]{background:var(--amber);border-color:var(--amber);color:var(--amber-ink)}
 .tab .kind{font-weight:500;opacity:.8}
 .tab.add{border-color:transparent}
+.tabs .sep{flex:none;width:1px;margin:6px var(--s1);background:var(--line-2)}
+
+/* ---------- 行情查詢 ---------- */
+.mkt-search{display:flex;gap:var(--s2);margin:0 0 var(--s4)}
+.mkt-search input{flex:1;min-width:0;min-height:44px;padding:0 var(--s3);background:var(--sunk);border:1px solid var(--line-2);border-radius:var(--r);caret-color:var(--accent)}
+.mkt-search input:focus-visible{outline:2px solid var(--focus);outline-offset:0;border-color:var(--focus)}
+.mkt-name{display:flex;align-items:baseline;gap:var(--s2);flex-wrap:wrap;margin:0;color:var(--mute);font-size:13px}
+.mkt-name b{font-size:19px;color:var(--bone)}
+.big .cur.chg{color:inherit;font-weight:600}
+.mkt-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s2);margin:0 0 var(--s4)}
+.mkt-strip button{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:2px;min-height:44px;padding:6px var(--s2);
+  border:1px solid var(--line-2);border-radius:var(--r);cursor:pointer;font-size:12px;color:var(--mute);min-width:0}
+.mkt-strip button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mkt-strip button b{font-size:13px}
+.mkt-strip button:hover{border-color:var(--line-3)}
+.mkt-strip button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.mkt-strip button[aria-pressed="true"]{border-color:var(--amber);color:var(--bone)}
+@media (min-width:1200px){.mkt-strip{display:none}}
+.log.days{width:100%;border-collapse:collapse}
+.mkt-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line-3)}
+.mkt-item{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"nm px" "nm pc";gap:0 var(--s3);
+  width:100%;padding:10px var(--s2) 10px var(--s3);border-bottom:1px solid var(--line);border-left:3px solid transparent;cursor:pointer}
+.mkt-item:hover{background:var(--hover)}
+.mkt-item:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.mkt-item[aria-pressed="true"]{border-left-color:var(--amber);background:var(--hover)}
+.mkt-item .nm{grid-area:nm;align-self:center;display:flex;flex-direction:column;min-width:0}
+.mkt-item .nm b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mkt-item .nm small{font-size:12px;color:var(--dim)}
+.mkt-item .px{grid-area:px;text-align:right;font-weight:600}
+.mkt-item .pc{grid-area:pc;text-align:right;font-size:13px}
 
 /* ---------- 損益牆 ---------- */
 .wall{border:1px solid var(--line);border-radius:var(--r);background:var(--board);overflow:hidden}
@@ -355,6 +385,7 @@ fieldset.group legend{font-size:13px;font-weight:700;color:var(--mute);padding:0
   .hold td.c-hide{display:none}
   .hold tr.lots{display:block}.hold tr.lots td{display:block}
   .hold.strat td.c-meta{padding-left:var(--s1)}
+  .log.days .c-wide{display:none}
   .lot-list,.links{padding-left:var(--s3)}
 }
 @media (min-width:720px){
@@ -400,6 +431,7 @@ fieldset.group legend{font-size:13px;font-weight:700;color:var(--mute);padding:0
   <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></symbol>
   <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V8M7 13l5-5 5 5M5 4h14"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
   <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol>
   <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></symbol>
   <symbol id="i-app" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></symbol>
@@ -455,6 +487,7 @@ fieldset.group legend{font-size:13px;font-weight:700;color:var(--mute);padding:0
 </main>
 
 <div class="dock" id="dock"></div>
+<datalist id="mktNames"></datalist>
 
 <!-- 新增／編輯買進紀錄 -->
 <dialog id="lotDlg" aria-labelledby="lotTitle">
@@ -549,6 +582,8 @@ fieldset.group legend{font-size:13px;font-weight:700;color:var(--mute);padding:0
         <p>依除息日前一天的持股自動計入，扣匯費，單筆滿 2 萬元另扣二代健保。上市的「權息」只公布合計，需要你填入現金部分。</p></section>
       <section><h3>模型月度名單</h3>
         <p>按「＋ 新組合」選「模型月度名單」，每月按「匯入本月名單」貼上或選 CSV。紙上模擬期、停止條件等參數在「設定 → 投資計畫」填寫。</p></section>
+      <section><h3>行情查詢</h3>
+        <p>點分頁列最左邊的「行情」，預設顯示加權指數、櫃買指數、0050 和台積電。在搜尋框輸入代號或公司名稱（例如 2330、台積電）就能查其他股票，會看到即時價、開高低、成交量、近兩個月收盤走勢和最近 10 個交易日的行情。查過的會留在右側「最近查詢」。近日行情和名稱搜尋需要電腦執行 <code>python stock-proxy.py</code>；只有 Worker 時只能用代號查即時價。</p></section>
       <section><h3>報價與手機</h3>
         <ul>
           <li>即時報價：在「設定 → 行情代理」填入 Worker 網址和金鑰。</li>
@@ -1229,6 +1264,7 @@ async function apiOnce(path, base) {
 }
 async function refreshQuotes({ silent = false } = {}) {
   if (!silent) { histOff = 0; divMiss = 0; }   // 手動更新時重試收盤價與配息
+  if (view === "market") { if (!silent) mkt.at[mkt.sel] = 0; return loadMarket({ silent }); }
   const codes = allCodes();
   if (!codes.length) { renderFeed(); ensureBackground(); return; }
   setBusy(true);
@@ -1393,16 +1429,20 @@ function notifStatusHtml() {
  * ==================================================================== */
 function render(prevPrices) {
   renderTabs();
+  if (view === "market") { renderMarket(); renderFeed(); return; }
   const p = active();
   if (p.type === "strategy") renderStrategy(p, prevPrices); else renderLots(p, prevPrices);
   renderFeed();
 }
 function renderTabs() {
-  $("#tabs").innerHTML = state.portfolios.map((p) => `<button class="tab" role="tab" id="tab-${esc(p.id)}" aria-controls="wall"
-    aria-selected="${p.id === state.activeId}" tabindex="${p.id === state.activeId ? 0 : -1}" data-pid="${esc(p.id)}">${esc(p.name)}${p.type === "strategy" ? '<span class="kind">・月度</span>' : ""}</button>`).join("")
+  const pf = view === "pf";
+  $("#tabs").innerHTML = `<button class="tab" role="tab" id="tab-market" aria-controls="wall" aria-selected="${!pf}" tabindex="${pf ? -1 : 0}" data-mkt>
+      <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>行情</button><span class="sep" aria-hidden="true"></span>`
+    + state.portfolios.map((p) => `<button class="tab" role="tab" id="tab-${esc(p.id)}" aria-controls="wall"
+    aria-selected="${pf && p.id === state.activeId}" tabindex="${pf && p.id === state.activeId ? 0 : -1}" data-pid="${esc(p.id)}">${esc(p.name)}${p.type === "strategy" ? '<span class="kind">・月度</span>' : ""}</button>`).join("")
     + `<button class="tab add" type="button" id="addPf"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>新組合</button>`
-    + (state.portfolios.length > 1 ? `<button class="tab add" type="button" data-delpf="${esc(state.activeId)}" aria-label="刪除組合 ${esc(active().name)}"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>刪除此組合</button>` : "");
-  $("#wall").setAttribute("aria-labelledby", "tab-" + state.activeId);
+    + (pf && state.portfolios.length > 1 ? `<button class="tab add" type="button" data-delpf="${esc(state.activeId)}" aria-label="刪除組合 ${esc(active().name)}"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>刪除此組合</button>` : "");
+  $("#wall").setAttribute("aria-labelledby", pf ? "tab-" + state.activeId : "tab-market");
 }
 function renderFeed() {
   const mark = $("#feedMark"), text = $("#feedText");
@@ -1757,13 +1797,14 @@ function niceRange(lo, hi) {
 }
 /** 折線圖（SVG 依容器等比縮放，文字與圓點不變形）。series: [{pts:[{x,y}], color, label, dash}]；
  *  滑過或點按會顯示該期數值（見 #side／#mainList 上的 pointer 事件） */
-function lineChart(series, { fmt, tick = fmt, empty, h = 280, area = false, bounds = [], extra = [] }) {
-  const W = 640, H = h, box = `class="chart-box" style="aspect-ratio:${W}/${H}"`;
+function lineChart(series, { fmt, tick = fmt, empty, h = 280, area = false, bounds = [], extra = [], zero = true, w = 640 }) {
+  const W = w, H = h, box = `class="chart-box" style="aspect-ratio:${W}/${H}"`;
   const valid = series.filter((s) => s.pts.length >= 2);
   if (!valid.length) return `<div ${box}><div class="ph">${esc(empty)}</div></div>`;
-  const P = { l: 70, r: 18, t: 18, b: 38 };
   const all = valid.flatMap((s) => s.pts.map((p) => p.y)).filter(finite);
-  const [lo, hi, step] = niceRange(Math.min(0, ...all), Math.max(0, ...all));
+  const [lo, hi, step] = zero ? niceRange(Math.min(0, ...all), Math.max(0, ...all)) : niceRange(Math.min(...all), Math.max(...all));   // 價格圖不必含 0
+  const labW = Math.max(...[lo, hi].map((v) => String(tick(v, step)).length));
+  const P = { l: Math.max(70, 12 * labW + 22), r: 18, t: 18, b: 38 };   // 左邊留給最長的刻度文字（20px 等寬字約 12 單位）
   const n = Math.max(...valid.map((s) => s.pts.length));
   const x = (i) => P.l + (n > 1 ? i / (n - 1) : 0.5) * (W - P.l - P.r);
   const y = (v) => P.t + (1 - (v - lo) / (hi - lo || 1)) * (H - P.t - P.b);
@@ -1893,7 +1934,17 @@ document.addEventListener("click", (e) => {
   if (t.dataset.act === "add") return openLot(null);
   if (t.dataset.act === "sell") return openSell(null, t.dataset.code);
   if (t.dataset.act === "list") return openList();
-  if (t.dataset.pid) { state.activeId = t.dataset.pid; save(); render(); ensureBackground(); return; }
+  if (t.dataset.pid) {
+    const was = view; view = "pf"; state.activeId = t.dataset.pid; save();
+    if (was !== "pf") history.replaceState(null, "", location.pathname + location.search);
+    render(); if (was !== "pf" && allCodes().length) refreshQuotes({ silent: true }); else ensureBackground(); return;
+  }
+  if (t.hasAttribute("data-mkt")) {
+    if (view !== "market") { view = "market"; history.replaceState(null, "", "#market"); render(); }
+    loadMarket({ silent: true }); return;
+  }
+  if (t.dataset.mktsel) return mktSelect(t.dataset.mktsel);
+  if (t.hasAttribute("data-mktclear")) { mkt.recent = []; saveMkt(); renderMarket(); return; }
   if (t.id === "addPf") return openPf();
   if (t.dataset.delpf) return deletePf(t.dataset.delpf);
   if (t.id === "askNotif") return askNotif();
@@ -2500,6 +2551,193 @@ $("#installBtn").addEventListener("click", async () => {
   installEvt.prompt(); await installEvt.userChoice; installEvt = null; $("#installBtn").hidden = true;
 });
 
+/* ====================================================================
+ * 6c. 行情查詢：大盤指標＋自行搜尋個股的近日行情
+ * ==================================================================== */
+const MKT_FIXED = ["TAIEX", "TPEX", "0050", "2330"];
+const MKT_NAME = { TAIEX: "加權指數", TPEX: "櫃買指數", "0050": "元大台灣50", "2330": "台積電" };
+const MKT_KEY = "tw-sim-mkt";   // 最近查詢與代號清單：與持股資料分開，不進匯出備份
+let view = location.hash === "#market" ? "market" : "pf";
+const mkt = { sel: "TAIEX", q: {}, daily: {}, at: {}, miss: {}, qErr: null, busy: false, recent: [], names: null, namesAt: 0 };
+try {
+  const m = JSON.parse(localStorage.getItem(MKT_KEY)) || {};
+  if (Array.isArray(m.recent)) mkt.recent = m.recent.filter((c) => CODE_RE.test(c)).slice(0, 6);
+  if (m.names && typeof m.names === "object" && Object.keys(m.names).length < 5000) { mkt.names = m.names; mkt.namesAt = +m.namesAt || 0; }
+  if (CODE_RE.test(m.sel)) mkt.sel = m.sel;
+} catch { /* 沒有或損壞就用預設 */ }
+function saveMkt() {
+  try { localStorage.setItem(MKT_KEY, JSON.stringify({ sel: mkt.sel, recent: mkt.recent, names: mkt.names, namesAt: mkt.namesAt })); } catch { /* 空間不足時只是不記住 */ }
+}
+const mktName = (c) => mkt.q[c]?.name || mkt.daily[c]?.name || mkt.names?.[c]?.[0] || MKT_NAME[c] || "";
+const isIndex = (c) => c === "TAIEX" || c === "TPEX";
+/** 現價、漲跌：盤中用即時報價，沒有報價時用最近一天收盤 */
+function mktNow(c) {
+  const q = mkt.q[c], rows = mkt.daily[c]?.rows || [], last = rows[rows.length - 1];
+  if (q && finite(q.price)) {
+    const prev = finite(q.prevClose) ? q.prevClose : null;
+    return { price: q.price, chg: prev ? q.price - prev : null, prev, open: q.open, high: q.high, low: q.low, vol: q.volume,
+      when: q.date ? `${+q.date.slice(4, 6)}/${+q.date.slice(6, 8)} ${q.time.slice(0, 5)}` : "", live: true };
+  }
+  if (last) {
+    const prev = finite(last.change) ? last.close - last.change : null;
+    return { price: last.close, chg: last.change, prev, open: last.open, high: last.high, low: last.low, vol: last.volume, when: `${mmdd(last.date)} 收盤`, live: false };
+  }
+  return null;
+}
+function resolveQuery(text) {
+  const t = text.trim(), up = t.toUpperCase();
+  if (!t) return null;
+  if (/^(加權|大盤|台股|集中市場|TAIEX)/i.test(t)) return "TAIEX";
+  if (/^(櫃買|OTC|TPEX)/i.test(t)) return "TPEX";
+  const m = up.match(/^([0-9A-Z]{4,6})(\s|$)/);
+  if (m) return m[1];
+  const list = Object.entries(mkt.names || {});
+  const hit = list.find(([, [n]]) => n === t) || list.find(([, [n]]) => n.startsWith(t)) || list.find(([, [n]]) => n.includes(t));
+  return hit ? hit[0] : null;
+}
+function mktSelect(code) {
+  mkt.sel = code;
+  if (!MKT_FIXED.includes(code)) mkt.recent = [code, ...mkt.recent.filter((c) => c !== code)].slice(0, 6);
+  saveMkt(); renderMarket(); loadMarket({ silent: true });
+}
+async function loadMarket({ silent = false } = {}) {
+  if (mkt.busy) { mkt.again = true; return; }   // 抓取中又換了一檔：結束後再跑一次
+  mkt.busy = true; setBusy(true);
+  const sel = mkt.sel;
+  try {
+    const codes = [...new Set([...MKT_FIXED, sel, ...mkt.recent])];
+    try {
+      const r = await api("/api/quote?codes=" + encodeURIComponent(codes.join(",")));
+      for (const q of r.quotes || []) mkt.q[q.code] = q;
+      mkt.qErr = null;
+    } catch (e) { mkt.qErr = e; if (!silent && e.message !== "file") toast("即時報價更新失敗：" + (e.name === "AbortError" ? "連線逾時" : e.message)); }
+    if (view === "market") renderMarket();
+    // 近兩個月每日行情：只抓正在看的這一檔，10 分鐘內不重抓
+    if (location.protocol !== "file:" && !histDown() && !(mkt.at[sel] > Date.now() - 600000)) {
+      try { mkt.daily[sel] = await api("/api/daily?code=" + encodeURIComponent(sel)); delete mkt.miss[sel]; }
+      catch (e) { if (e.status === 404) mkt.miss[sel] = true; else if (!silent && !e.local) toast("近日行情抓取失敗：" + e.message); }
+      mkt.at[sel] = Date.now();
+      if (view === "market") renderMarket();
+    }
+    // 代號清單（輸入名稱搜尋用），一週更新一次
+    if (location.protocol !== "file:" && !histDown() && !(mkt.namesAt > Date.now() - 7 * 86400e3)) {
+      try { const r = await api("/api/names"); mkt.names = r.names; mkt.namesAt = Date.now(); saveMkt(); fillNames(); } catch { /* 沒有清單仍可用代號查 */ }
+    }
+  } finally {
+    mkt.busy = false; setBusy(false);
+    if (mkt.again) { mkt.again = false; loadMarket({ silent: true }); }
+  }
+}
+/** 搜尋建議：只放與目前輸入相符的前 20 筆，不把兩千多筆一次塞進 datalist */
+function fillNames() {
+  const dl = $("#mktNames"), t = ($("#mktQ")?.value || "").trim().toUpperCase();
+  if (!dl) return;
+  if (!t || !mkt.names) { dl.innerHTML = ""; return; }
+  const hits = [];
+  for (const [c, [n]] of Object.entries(mkt.names)) {
+    if (c.startsWith(t) || n.toUpperCase().includes(t)) hits.push([c, n]);
+    if (hits.length >= 20) break;
+  }
+  dl.innerHTML = hits.map(([c, n]) => `<option value="${esc(c)} ${esc(n)}"></option>`).join("");
+}
+document.addEventListener("input", (e) => { if (e.target.id === "mktQ") fillNames(); });
+function renderMarket() {
+  setDock(refreshBtnHtml);
+  const c = mkt.sel, now = mktNow(c), d = mkt.daily[c], name = mktName(c);
+  const market = mkt.q[c]?.market || d?.market || (isIndex(c) ? "指數" : "");
+  if (!$("#mktForm")) {   // 搜尋框只建立一次，避免自動更新時打斷輸入
+    $("#wall").innerHTML = `<h2 class="wall-cap">行情查詢<span id="mktWhen"></span></h2>
+      <div class="wall-body">
+        <form class="mkt-search" id="mktForm" role="search" autocomplete="off">
+          <label class="sr" for="mktQ">輸入代號或公司名稱</label>
+          <input id="mktQ" list="mktNames" placeholder="代號或名稱，例如 2330、台積電" enterkeyhint="search" spellcheck="false">
+          <button class="btn primary" type="submit"><svg class="i"><use href="#i-search"/></svg>查詢</button>
+        </form>
+        <div class="mkt-strip" id="mktStrip" role="group" aria-label="大盤與指標"></div>
+        <div id="mktBody"></div>
+      </div>`;
+    fillNames();
+  }
+  $("#mktWhen").textContent = now ? (now.live && marketOpen() ? `盤中・${now.when}` : now.when) : "";
+  const pct = now && finite(now.chg) && now.prev ? now.chg / now.prev : null;
+  const fmtVol = (v) => finite(v) ? fmtInt(v) : "—";
+  const amp = now && now.prev && finite(now.high) && finite(now.low) ? (now.high - now.low) / now.prev : null;
+  let body = `<p class="mkt-name"><b>${esc(name || c)}</b>${isIndex(c) ? "" : `<span class="num">${esc(c)}</span>`}<span>${esc(market)}</span></p>`;
+  if (now) {
+    body += `<div class="big ${tone(now.chg)}">${tri(now.chg)}<span>${fmtPrice(now.price)}</span>
+        <span class="cur chg">${finite(now.chg) ? `${now.chg > 0 ? "+" : now.chg < 0 ? "−" : ""}${fmtPrice(Math.abs(now.chg))}　${fmtPct(pct)}` : ""}</span></div>
+      <dl class="facts">
+        <div><dt>開盤</dt><dd>${fmtPrice(now.open)}</dd></div>
+        <div><dt>最高</dt><dd class="up">${fmtPrice(now.high)}</dd></div>
+        <div><dt>最低</dt><dd class="down">${fmtPrice(now.low)}</dd></div>
+        ${isIndex(c) ? `<div><dt>振幅</dt><dd>${amp != null ? fmtPct(amp).replace("+", "") : "—"}</dd></div>` : `<div><dt>成交量（張）</dt><dd>${fmtVol(now.vol)}</dd></div>`}
+      </dl>
+      <p class="wall-sub" style="margin-top:var(--s3)">昨收 ${fmtPrice(now.prev)}${now.live ? "・即時報價約延遲 5 秒" : ""}</p>`;
+  } else if (mkt.miss[c] && !mkt.q[c]) body += note(`查無 ${esc(c)} 的行情，請確認代號。`, true);
+  else body += `<p class="wall-sub">讀取中…</p>`;
+  if (!d && histDown()) body += note(`近日行情需要電腦抓取。${histHint()}。`);
+  else if (!now && mkt.qErr?.message === "file") body += note(proxyHint() + "。");
+  $("#mktBody").innerHTML = body;
+  $("#mktStrip").innerHTML = MKT_FIXED.map((code) => {   // 窄螢幕：側欄在最下面，指標改放搜尋框下方
+    const n = mktNow(code), p = n && finite(n.chg) && n.prev ? n.chg / n.prev : null;
+    return `<button type="button" data-mktsel="${esc(code)}" aria-pressed="${code === c}"><span>${esc({ TAIEX: "加權指數", TPEX: "櫃買指數" }[code] || code)}</span><b class="num ${tone(p)}">${fmtPct(p)}</b></button>`;
+  }).join("");
+
+  // 近日行情：圖＋表（新到舊）
+  const rows = (d?.rows || []).slice();
+  const q = mkt.q[c];
+  if (q && finite(q.price) && q.date) {   // 盤中當天還沒有日資料：用即時報價補一列
+    const iso = `${q.date.slice(0, 4)}-${q.date.slice(4, 6)}-${q.date.slice(6, 8)}`;
+    if (rows.length && iso > rows[rows.length - 1].date)
+      rows.push({ date: iso, open: q.open, high: q.high, low: q.low, close: q.price, change: finite(q.prevClose) ? q.price - q.prevClose : null, volume: q.volume, live: true });
+  }
+  let html = "";
+  if (rows.length) {
+    const first = rows[0].close, lastR = rows[rows.length - 1];
+    const span = lastR.close / first - 1;
+    const step = niceRange(Math.min(...rows.map((r) => r.close)), Math.max(...rows.map((r) => r.close)))[2];
+    const cw = Math.round(Math.max(480, ($("#mainList").clientWidth || 640) * 1.15));   // 依主欄寬度定圖寬，文字在桌機與手機都約 17px
+    const tickFmt = (v) => v.toLocaleString("zh-TW", { maximumFractionDigits: step < 1 ? 2 : 0 });
+    html += `<div class="sec-head"><h2>近兩個月收盤</h2><span class="chip">${mmdd(rows[0].date)} 起 <span class="num ${tone(span)}">${fmtPct(span)}</span></span></div>
+      ${lineChart([{ pts: rows.map((r) => ({ x: r.date, y: r.close })), color: span >= 0 ? "var(--up)" : "var(--down)", label: "收盤" }],
+        { fmt: fmtPrice, tick: tickFmt, zero: false, w: cw, h: Math.round(Math.max(260, cw * 0.3)), extra: rows.map((r) => [["漲跌", finite(r.change) ? `${r.change > 0 ? "+" : r.change < 0 ? "−" : ""}${fmtPrice(Math.abs(r.change))}` : "—"]]), empty: "" })}`;
+    const recent = rows.slice(-10).reverse();
+    html += `<div class="sec-head"><h2>近日行情</h2><span class="chip">最近 ${recent.length} 個交易日</span></div>
+      <table class="log days"><caption class="sr">${esc(name || c)} 最近 ${recent.length} 個交易日的開高低收、漲跌與成交量</caption>
+      <thead><tr><th scope="col">日期</th><th scope="col" class="c-wide">開盤</th><th scope="col" class="c-wide">最高</th><th scope="col" class="c-wide">最低</th>
+        <th scope="col">收盤</th><th scope="col">漲跌</th><th scope="col">漲跌幅</th>${isIndex(c) ? "" : `<th scope="col">量（張）</th>`}</tr></thead>
+      <tbody>${recent.map((r) => {
+        const p = finite(r.change) && r.close - r.change ? r.change / (r.close - r.change) : null;
+        return `<tr><td>${mmdd(r.date)}${r.live ? '<span class="chip">　盤中</span>' : ""}</td>
+          <td class="num c-wide">${fmtPrice(r.open)}</td><td class="num c-wide">${fmtPrice(r.high)}</td><td class="num c-wide">${fmtPrice(r.low)}</td>
+          <td class="num">${fmtPrice(r.close)}</td>
+          <td class="num ${tone(r.change)}">${finite(r.change) ? `${r.change > 0 ? "+" : r.change < 0 ? "−" : ""}${fmtPrice(Math.abs(r.change))}` : "—"}</td>
+          <td class="num ${tone(p)}">${fmtPct(p)}</td>${isIndex(c) ? "" : `<td class="num">${fmtVol(r.volume)}</td>`}</tr>`;
+      }).join("")}</tbody></table>`;
+  }
+  $("#mainList").innerHTML = html;
+
+  const item = (code) => {
+    const n = mktNow(code), p = n && finite(n.chg) && n.prev ? n.chg / n.prev : null;
+    return `<li><button type="button" class="mkt-item" data-mktsel="${esc(code)}" aria-pressed="${code === c}">
+      <span class="nm"><b>${esc(mktName(code) || code)}</b>${isIndex(code) ? "" : `<small class="num">${esc(code)}</small>`}</span>
+      <span class="px num">${n ? fmtPrice(n.price) : "—"}</span><span class="pc num ${tone(p)}">${triSm(p)} ${fmtPct(p)}</span></button></li>`;
+  };
+  $("#side").innerHTML = `<div class="sec-head" style="margin-top:0"><h2>大盤與指標</h2></div>
+    <ul class="mkt-list">${MKT_FIXED.map(item).join("")}</ul>
+    ${mkt.recent.length ? `<div class="sec-head"><h2>最近查詢</h2><button class="btn sm ghost" type="button" data-mktclear>清除</button></div>
+    <ul class="mkt-list">${mkt.recent.map(item).join("")}</ul>` : ""}
+    <p class="chip">漲為紅、跌為綠。即時報價約延遲 5 秒；每日行情來自證交所與櫃買中心，收盤後約 14:30 更新當日資料。</p>`;
+}
+document.addEventListener("submit", (e) => {
+  if (e.target.id !== "mktForm") return;
+  e.preventDefault();
+  const inp = $("#mktQ"), code = resolveQuery(inp.value);
+  if (!code) return toast(mkt.names ? `找不到「${inp.value.trim()}」，請改輸入代號` : "名稱搜尋需要本機代理提供代號清單，請直接輸入代號");
+  inp.value = ""; inp.blur();
+  mktSelect(code);
+});
+
 /* ---- 啟動 ---- */
 state = load();
 quotes = { ...state.lastQuotes };
@@ -2507,7 +2745,8 @@ applyTheme();
 render();
 schedule();
 setupPwa();
-if (allCodes().length) refreshQuotes({ silent: true }); else ensureBackground();
+if (view === "market") loadMarket({ silent: true });
+else if (allCodes().length) refreshQuotes({ silent: true }); else ensureBackground();
 </script>
 </body>
 </html>

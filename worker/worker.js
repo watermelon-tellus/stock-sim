@@ -76,19 +76,23 @@ function parseCodes(s, max) {
 }
 
 /* ---------- 即時報價 ---------- */
+const INDEX = { TAIEX: ["tse", "t00", "加權指數"], TPEX: ["otc", "o00", "櫃買指數"] };   // 大盤指數在 MIS 的頻道
+const INDEX_BY_CH = { t00: "TAIEX", o00: "TPEX" };
 async function quote(codes) {
-  const ch = codes.flatMap((c) => [`tse_${c}.tw`, `otc_${c}.tw`]).join("|");
+  const ch = codes.flatMap((c) => INDEX[c] ? [`${INDEX[c][0]}_${INDEX[c][1]}.tw`] : [`tse_${c}.tw`, `otc_${c}.tw`]).join("|");
   const data = await fetchJson("https://mis.twse.com.tw/stock/api/getStockInfo.jsp?" + qs({ ex_ch: ch, json: "1", delay: "0", _: Date.now() }));
   const out = [];
   for (const m of data?.msgArray || []) {
-    const code = String(m.c || "").toUpperCase();
+    const code = INDEX_BY_CH[m.c] || String(m.c || "").toUpperCase();
     if (!CODE_RE.test(code)) continue;
     const last = num(m.z), bid = firstLevel(m.b), ask = firstLevel(m.a), prev = num(m.y);
     let price = last, basis = "trade";
     if (price == null && bid && ask) { price = Math.round((bid + ask) / 2 * 100) / 100; basis = "mid"; }
     else if (price == null && (bid || ask)) { price = bid || ask; basis = "bidask"; }
     else if (price == null) { price = prev; basis = "prevclose"; }
-    out.push({ code, name: m.n || "", market: m.ex === "tse" ? "上市" : "上櫃", price, basis, prevClose: prev,
+    const ix = INDEX[code];
+    out.push({ code, name: ix ? ix[2] : m.n || "", market: ix ? "指數" : m.ex === "tse" ? "上市" : "上櫃", price, basis, prevClose: prev,
+      volume: ix ? null : num(m.v),
       open: num(m.o), high: num(m.h), low: num(m.l), date: m.d || "", time: m.t || "" });
   }
   return out;
