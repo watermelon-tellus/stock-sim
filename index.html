@@ -144,7 +144,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .k-tools button[aria-pressed="true"]{background:var(--amber);border-color:var(--amber);color:var(--amber-ink)}
 .k-info{font-size:13px;color:var(--mute);margin-bottom:var(--s2)}
 .k-info p{display:flex;flex-wrap:wrap;gap:2px var(--s3);margin:0 0 2px}
-.k-info b,.k-info p>span>.num{color:var(--bone)}
+.k-info b,.k-info p>span>.num:not(.up,.down){color:var(--bone)}
 .k-ma i{display:inline-block;width:12px;height:3px;margin-right:5px;vertical-align:middle}
 .k-plot{border:1px solid var(--line);border-radius:var(--r);background:var(--board);overflow:hidden;cursor:crosshair;touch-action:pan-y;
   user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;box-sizing:content-box}
@@ -155,6 +155,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 .k-plot rect{stroke:none}.k-plot .kv{opacity:.55}
 .k-last{stroke:var(--accent);stroke-dasharray:3 4;opacity:.7}
 .k-plot .k-tag{fill:var(--amber)}.k-plot .k-tagt{fill:var(--amber-ink);font-weight:600}
+.k-avg{stroke:var(--bone);stroke-width:1.5;stroke-dasharray:8 4}
+.k-plot .k-atag{fill:var(--board);stroke:var(--bone)}
+.k-plot .k-lab{fill:var(--bone);font-weight:600;paint-order:stroke;stroke:var(--board);stroke-width:3px;stroke-linejoin:round}
+.k-tr{fill:var(--bone);stroke:var(--board);stroke-width:1.5;paint-order:stroke}
 .k-x{stroke:var(--bone);stroke-width:1;opacity:.6}
 .k-foot{display:flex;align-items:flex-start;gap:var(--s3);margin-top:var(--s2)}
 .k-foot .chip{margin:0;flex:1}
@@ -614,6 +618,8 @@ fieldset.group legend{font-size:13px;font-weight:700;color:var(--mute);padding:0
           <li><b>週期</b>：按日、週、月切換。三條均線是最近 5、20、60 根的平均，切到週就是 5、20、60 週。</li>
           <li><b>看某一天</b>：手機點一下或按住，電腦把滑鼠移上去，上方會顯示當天的開高低收、漲跌幅和成交量。</li>
           <li><b>看更早</b>：左右拖曳，最多約五年，按「最新」回到今天。「＋」「−」調整一次看幾根。</li>
+          <li><b>你的買賣</b>：有記錄買賣的股票會標出 ▲買、▼賣，點那根 K 棒可看股數和價格。粗虛線是目前持股的均價，算法和持股頁相同、不含手續費；多個自選買賣組合會合併計算。</li>
+          <li><b>從持股進來</b>：在「實際持股」展開一檔，按「看 K 線」。</li>
           <li><b>股票分割、減資、大額配股</b>：之前的價量會換算成現在的基準，並在圖下註明。</li>
           <li><b>配息和小額配股</b>：沒有還原，除息日出現缺口是正常的。</li>
         </ul></section>
@@ -1661,6 +1667,7 @@ function holdingDetail(r) {
   return `<ul class="lot-list"><h3>未沖銷批次（FIFO）</h3>${lots}${detail}</ul>
     <div class="links"><button class="btn sm" type="button" data-act="sell" data-code="${esc(r.code)}"><svg class="i"><use href="#i-minus"/></svg>賣出</button>
       <button class="btn sm${al ? " on" : ""}" type="button" data-alert="${esc(r.code)}"><svg class="i"><use href="#i-bell"/></svg>${al ? `停利 ${al.tp ? fmtPrice(al.tp) : "—"}／停損 ${al.sl ? fmtPrice(al.sl) : "—"}` : "設定停利停損"}</button>
+      <button class="btn sm" type="button" data-mktopen="${esc(r.code)}"><svg class="i"><use href="#i-search"/></svg>看 K 線</button>
       ${stockLinks(r.code)}</div>`;
 }
 function lotItem(l, removed) {
@@ -1980,6 +1987,10 @@ document.addEventListener("click", (e) => {
     loadMarket({ silent: true }); return;
   }
   if (t.dataset.kp || t.dataset.kz || t.hasAttribute("data-klatest")) return kClick(t);
+  if (t.dataset.mktopen) {
+    view = "market"; history.replaceState(null, "", "#market");
+    mktSelect(t.dataset.mktopen); render(); return scrollTo(0, 0);
+  }
   if (t.dataset.mktsel) return mktSelect(t.dataset.mktsel);
   if (t.hasAttribute("data-mktclear")) { mkt.recent = []; saveMkt(); renderMarket(); return; }
   if (t.id === "addPf") return openPf();
@@ -2783,6 +2794,32 @@ function withLive(rows, q) {
   return iso > rows[rows.length - 1].date ? [...rows, { date: iso, open: q.open, high: q.high, low: q.low, close: q.price,
     change: finite(q.prevClose) ? q.price - q.prevClose : null, volume: q.volume, live: true }] : rows;
 }
+/** 這一檔在所有「自選買賣」組合裡的買賣與目前均價，換算成和 K 線相同的股數基準 */
+function tradesOf(code, rows, events) {
+  const list = [], moved = new Set(); let cost = 0, held = 0;
+  /** 分割前的紀錄要換算；若使用者已自行改成分割後的數字就不再換算，以哪個較接近當天收盤判斷 */
+  const factor = (d, price) => {
+    const f = d ? events.filter((e) => e.date > d).reduce((a, e) => a * e.g, 1) : 1, row = f !== 1 && rows.find((x) => x.date >= d);
+    return row && Math.abs(Math.log(price * f / row.close)) < Math.abs(Math.log(price / row.close)) ? f : 1;
+  };
+  for (const p of state.portfolios) {
+    if (p.type !== "lots") continue;
+    const led = ledger(p).get(code); if (!led) continue;
+    for (const [buy, recs] of [[true, led.buys], [false, led.sells]]) for (const t of recs) {
+      const f = factor(t.date, t.price); if (f !== 1) moved.add(t);
+      if (t.date) list.push({ buy, date: t.date, price: t.price * f, shares: t.shares / f });
+    }
+    for (const o of led.open) { cost += o.left * o.lot.price; held += o.left / factor(o.lot.date, o.lot.price); }
+  }
+  return { list, held, avg: held > 0 ? cost / held : null, moved: moved.size };
+}
+function tradeText(list) {
+  return [true, false].map((buy) => {
+    const t = list.filter((x) => x.buy === buy); if (!t.length) return "";
+    const n = t.reduce((a, x) => a + x.shares, 0), avg = t.reduce((a, x) => a + x.shares * x.price, 0) / n;
+    return `<span><b>${buy ? "買" : "賣"}</b> ${t.length > 1 ? `${t.length} 筆共 ` : ""}<span class="num">${fmtInt(n)}</span> 股 @ <span class="num">${fmtPrice(avg)}</span></span>`;
+  }).join("");
+}
 function renderK(c) {
   const el = $("#kWrap");
   const merged = new Map([...(mkt.hist[c]?.rows || []), ...(mkt.daily[c]?.rows || [])].map((r) => [r.date, r]));
@@ -2800,6 +2837,7 @@ function renderK(c) {
   if (kc.code !== c) Object.assign(kc, { code: c, off: 0, sel: null });
   const adj = adjustSplits(raw, mkt.hist[c]?.official || []), had = kc.bars.length;
   kc.events = adj.events; kc.unknown = adj.unknown; kc.cash = adj.cash; kc.rows = adj.rows;
+  kc.trades = tradesOf(c, adj.rows, adj.events);
   kc.bars = kBars(adj.rows, kc.p);
   if (kc.bars.length !== had) kc.sel = null;   // 補進較早的資料後，原本的位置已不是同一根
   drawK();
@@ -2813,12 +2851,22 @@ function drawK() {
   const hasVol = vis.some((b) => finite(b.v)), H = W < 600 ? 330 : 420;
   let hi = -Infinity, lo = Infinity;
   for (const b of vis) { hi = Math.max(hi, b.h); lo = Math.min(lo, b.l); for (const [w] of K_MA) if (b["m" + w] != null) { hi = Math.max(hi, b["m" + w]); lo = Math.min(lo, b["m" + w]); } }
+  // 買賣點放到對應的 K 棒；非交易日的紀錄放到下一個交易日
+  const tr = kc.trades, avg = tr.avg, at = new Map();
+  for (const t of tr.list) {
+    const i = t.date < bars[0].from ? -1 : bars.findIndex((b) => b.to >= t.date);
+    if (i >= 0) at.set(i, [...(at.get(i) || []), t]);
+  }
+  const shown = (buy) => vis.some((b, i) => at.get(start + i)?.some((t) => t.buy === buy));
+  // 均價離目前畫面不遠才一起放進刻度，太遠會把 K 棒壓扁，改在邊緣標示
+  if (avg != null) { const span = hi - lo || hi * 0.02; if (avg > hi && avg - hi < span * 0.5) hi = avg; else if (avg < lo && lo - avg < span * 0.5) lo = avg; }
   const pad = (hi - lo || hi * 0.02) * 0.05; hi += pad; lo = Math.max(0, lo - pad);
   const step = niceRange(lo, hi)[2], dp = step >= 1 ? 0 : step >= 0.1 ? 1 : 2;
   const lab = (v) => v.toLocaleString("zh-TW", { minimumFractionDigits: dp, maximumFractionDigits: dp });
   const last = bars[bars.length - 1], lastTxt = fmtPrice(last.c);
-  const R = Math.max(lab(hi).length, lastTxt.length) * 7.3 + 12, T = 8, xAxis = 22, volH = hasVol ? Math.round(H * 0.18) : 0;
-  const pB = H - xAxis - volH - (hasVol ? 10 : 0), vB = H - xAxis, plotW = W - R, bw = plotW / n;
+  const avgOut = avg == null ? 0 : avg > hi ? 1 : avg < lo ? -1 : 0, avgTxt = avg == null ? "" : (avgOut > 0 ? "↑" : avgOut < 0 ? "↓" : "") + fmtPrice(avg);
+  const R = Math.max(lab(hi).length, lastTxt.length, avgTxt.length + (avgOut ? 1 : 0)) * 7.3 + 12, T = shown(false) ? 30 : 8, xAxis = 22, volH = hasVol ? Math.round(H * 0.18) : 0;
+  const pB = H - xAxis - volH - (hasVol ? 10 : 0) - (shown(true) ? 24 : 0), vB = H - xAxis, plotW = W - R, bw = plotW / n;
   const y = (v) => T + (hi - v) / (hi - lo) * (pB - T), x = (i) => (i + 0.5) * bw, f = (v) => v.toFixed(1);
   kc.geo = { bw, n, start, plotW };
   let s = "";
@@ -2839,8 +2887,25 @@ function drawK() {
     const pts = vis.map((b, i) => b["m" + w] == null ? null : `${f(x(i))},${f(y(b["m" + w]))}`).filter(Boolean);
     if (pts.length > 1) s += `<polyline points="${pts.join(" ")}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linejoin="round"/>`;
   }
-  if (last.c >= lo && last.c <= hi) s += `<line class="k-last" x1="0" x2="${plotW}" y1="${f(y(last.c))}" y2="${f(y(last.c))}"/>
+  const lastIn = last.c >= lo && last.c <= hi;
+  if (avg != null) {
+    const ay = avgOut > 0 ? T + 10 : avgOut < 0 ? pB - 10 : y(avg);
+    if (!avgOut) s += `<line class="k-avg" x1="0" x2="${plotW}" y1="${f(ay)}" y2="${f(ay)}"/><text class="k-lab" x="4" y="${f(ay < T + 16 ? ay + 14 : ay - 5)}">均價</text>`;
+    let ty = ay;   // 右側標籤和現價標籤太近時錯開
+    if (lastIn && Math.abs(ty - y(last.c)) < 19) { const d = avg > last.c ? -1 : 1; ty = y(last.c) + d * 19; if (ty < 10 || ty > pB) ty = y(last.c) - d * 19; }
+    s += `<rect class="k-atag" x="${f(plotW + 0.5)}" y="${f(ty - 8.5)}" width="${f(R - 1)}" height="17"/><text class="k-lab" x="${plotW + 6}" y="${f(ty + 4)}">${avgTxt}</text>`;
+  }
+  if (lastIn) s += `<line class="k-last" x1="0" x2="${plotW}" y1="${f(y(last.c))}" y2="${f(y(last.c))}"/>
     <rect class="k-tag" x="${f(plotW)}" y="${f(y(last.c) - 9)}" width="${f(R)}" height="18"/><text class="k-tagt" x="${plotW + 6}" y="${f(y(last.c) + 4)}">${lastTxt}</text>`;
+  const lastLab = { true: -99, false: -99 };
+  vis.forEach((b, i) => {
+    for (const buy of [true, false]) {
+      if (!at.get(start + i)?.some((t) => t.buy === buy)) continue;
+      const px = x(i), d = buy ? 1 : -1, tip = y(buy ? b.l : b.h) + d * 4, tx = Math.max(7, Math.min(plotW - 7, px));
+      s += `<path class="k-tr" d="M${f(px)} ${f(tip)}l-5 ${d * 8}h10z"/>`;
+      if (px - lastLab[buy] >= 14) { s += `<text class="k-lab" x="${f(tx)}" y="${f(tip + (buy ? 20 : -11))}" text-anchor="middle">${buy ? "買" : "賣"}</text>`; lastLab[buy] = px; }
+    }
+  });
   const si = kc.sel == null ? -1 : kc.sel - start;
   if (si >= 0 && si < n) s += `<line class="k-x" x1="${f(x(si))}" x2="${f(x(si))}" y1="${T}" y2="${vB}"/>`;
   else kc.sel = null;
@@ -2850,12 +2915,15 @@ function drawK() {
   const b = kc.sel != null ? bars[kc.sel] : vis[n - 1], unit = K_UNIT[kc.p], day = (d) => d.replaceAll("-", "/");
   const when = kc.p === "D" ? day(b.to) : kc.p === "W" ? `${day(b.from)}–${mmdd(b.to)}` : day(b.key);
   $("#kInfo").innerHTML = `<p><b class="num">${when}</b>${[["開", b.o], ["高", b.h], ["低", b.l], ["收", b.c]].map(([k, v]) => `<span>${k} <span class="num">${fmtPrice(v)}</span></span>`).join("")}<span class="num ${tone(b.pct)}">${fmtPct(b.pct)}</span>${finite(b.v) ? `<span>量 <span class="num">${fmtInt(b.v)}</span></span>` : ""}</p>
-    <p>${K_MA.map(([w, color]) => `<span class="k-ma"><i style="background:${color}"></i>${w}${unit} <span class="num">${b["m" + w] == null ? "—" : fmtPrice(b["m" + w])}</span></span>`).join("")}</p>`;
-  el.setAttribute("aria-label", `${mktName(kc.code) || kc.code} ${unit} K 線，${day(vis[0].from)} 至 ${day(vis[n - 1].to)}，最高 ${fmtPrice(Math.max(...vis.map((q) => q.h)))}，最低 ${fmtPrice(Math.min(...vis.map((q) => q.l)))}。左右鍵逐根查看`);
+    <p>${K_MA.map(([w, color]) => `<span class="k-ma"><i style="background:${color}"></i>${w}${unit} <span class="num">${b["m" + w] == null ? "—" : fmtPrice(b["m" + w])}</span></span>`).join("")}</p>`
+    + (tr.list.length || avg != null ? `<p class="k-trade">${at.has(kc.sel) ? tradeText(at.get(kc.sel)) : avg != null
+      ? `<span>持有 <span class="num">${fmtInt(tr.held)}</span> 股</span><span>均價 <span class="num">${fmtPrice(avg)}</span></span><span>距均價 <span class="num ${tone(last.c - avg)}">${fmtPct(last.c / avg - 1)}</span></span>`
+      : "<span>目前沒有持股</span>"}</p>` : "");
+  el.setAttribute("aria-label", `${mktName(kc.code) || kc.code} ${unit} K 線，${day(vis[0].from)} 至 ${day(vis[n - 1].to)}，最高 ${fmtPrice(Math.max(...vis.map((q) => q.h)))}，最低 ${fmtPrice(Math.min(...vis.map((q) => q.l)))}${avg != null ? `，持股均價 ${fmtPrice(avg)}` : ""}${tr.list.length ? `，買賣紀錄 ${tr.list.length} 筆` : ""}。左右鍵逐根查看`);
   const ev = kc.events.filter((q) => q.date > vis[0].from).map(({ date, g }) => { const k = g < 1 ? 1 / g : g, whole = Number.isInteger(+k.toFixed(6)); return `${day(date)} ${whole ? (g < 1 ? `每 1 股變 ${Math.round(k)} 股` : `每 ${Math.round(k)} 股併為 1 股`) : "股本調整"}，之前的價量已換算`; });
   const h = mkt.hist[kc.code];
   const seen = (list) => list.filter((q) => q > vis[0].from && q <= vis[n - 1].to);
-  $("#kNote").textContent = [...ev, seen(kc.cash).length ? `${seen(kc.cash).map(day).join("、")} 大額除息，缺口屬正常` : "", h && seen(kc.unknown).length ? `${seen(kc.unknown).map(day).join("、")} 價格有斷層但查不到原因，未換算` : "", !h && mkt.hErr[kc.code] ? "較早的資料暫時抓不到，只顯示近兩個月" : !h ? "較早的資料讀取中…" : "", "未還原配息與小額配股"].filter(Boolean).join("；");
+  $("#kNote").textContent = [...ev, tr.moved ? "你在這之前的買賣紀錄也換算成目前的股數，持股頁仍是原始數字" : "", seen(kc.cash).length ? `${seen(kc.cash).map(day).join("、")} 大額除息，缺口屬正常` : "", h && seen(kc.unknown).length ? `${seen(kc.unknown).map(day).join("、")} 價格有斷層但查不到原因，未換算` : "", !h && mkt.hErr[kc.code] ? "較早的資料暫時抓不到，只顯示近兩個月" : !h ? "較早的資料讀取中…" : "", "未還原配息與小額配股"].filter(Boolean).join("；");
   document.querySelectorAll("[data-kp]").forEach((t) => t.setAttribute("aria-pressed", t.dataset.kp === kc.p));
   $("[data-klatest]").hidden = !kc.off;
   $('[data-kz="1"]').disabled = kc.n >= Math.min(K_ZOOM[K_ZOOM.length - 1], bars.length); $('[data-kz="-1"]').disabled = kc.n <= K_ZOOM[0];
