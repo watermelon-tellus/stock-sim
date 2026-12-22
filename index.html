@@ -134,6 +134,30 @@ button,input,select,textarea{font:inherit;color:inherit}
 .mkt-strip button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .mkt-strip button[aria-pressed="true"]{border-color:var(--amber);color:var(--bone)}
 @media (min-width:1200px){.mkt-strip{display:none}}
+.k-tools{display:flex;gap:4px;margin-left:auto}
+.k-tools button{all:unset;flex:none;white-space:nowrap;box-sizing:border-box;display:grid;place-items:center;min-width:44px;min-height:40px;padding:0 var(--s2);border:1px solid var(--line-2);border-radius:var(--r);
+  color:var(--mute);font-weight:600;cursor:pointer}
+.k-tools button[hidden]{display:none}
+.k-tools button:hover{color:var(--bone);border-color:var(--line-3)}
+.k-tools button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.k-tools button:disabled{opacity:.45;cursor:not-allowed}
+.k-tools button[aria-pressed="true"]{background:var(--amber);border-color:var(--amber);color:var(--amber-ink)}
+.k-info{font-size:13px;color:var(--mute);margin-bottom:var(--s2)}
+.k-info p{display:flex;flex-wrap:wrap;gap:2px var(--s3);margin:0 0 2px}
+.k-info b,.k-info p>span>.num{color:var(--bone)}
+.k-ma i{display:inline-block;width:12px;height:3px;margin-right:5px;vertical-align:middle}
+.k-plot{border:1px solid var(--line);border-radius:var(--r);background:var(--board);overflow:hidden;cursor:crosshair;touch-action:pan-y;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;box-sizing:content-box}
+.k-plot svg{display:block}
+.k-plot text{fill:var(--dim);font:12px var(--num)}
+.k-plot .grid{stroke:var(--line);stroke-width:1}
+.ku{stroke:var(--up);fill:var(--up)}.kd{stroke:var(--down);fill:var(--down)}.kf{stroke:var(--mute);fill:var(--mute)}
+.k-plot rect{stroke:none}.k-plot .kv{opacity:.55}
+.k-last{stroke:var(--accent);stroke-dasharray:3 4;opacity:.7}
+.k-plot .k-tag{fill:var(--amber)}.k-plot .k-tagt{fill:var(--amber-ink);font-weight:600}
+.k-x{stroke:var(--bone);stroke-width:1;opacity:.6}
+.k-foot{display:flex;align-items:flex-start;gap:var(--s3);margin-top:var(--s2)}
+.k-foot .chip{margin:0;flex:1}
 .log.days{width:100%;border-collapse:collapse}
 .mkt-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line-3)}
 .mkt-item{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"nm px" "nm pc";gap:0 var(--s3);
@@ -479,7 +503,7 @@ fieldset.group legend{font-size:13px;font-weight:700;color:var(--mute);padding:0
     </div>
     <p id="pwaNote" hidden></p>
     <p>新聞與研究：<a href="https://m.cnyes.com/news/cat/headline" target="_blank" rel="noopener noreferrer">鉅亨網頭條</a>・<a href="https://goodinfo.tw/tw/index.asp" target="_blank" rel="noopener noreferrer">Goodinfo</a>・<a href="https://www.moneydj.com/" target="_blank" rel="noopener noreferrer">MoneyDJ</a></p>
-    <p>報價來源：臺灣證券交易所基本市況報導（盤中約 5 秒延遲）、證交所與櫃買中心每日收盤行情及除權息資料；連不到電腦代理時，「行情」頁的每日行情改用 FinMind。手續費以 0.1425% × 折數、無條件捨去，整股與零股各自套用最低手續費；證交稅股票 0.3%、現股當沖 0.15%、ETF 0.1%。賣出以先進先出（FIFO）沖銷計算已實現損益。</p>
+    <p>報價來源：臺灣證券交易所基本市況報導（盤中約 5 秒延遲）、證交所與櫃買中心每日收盤行情及除權息資料；「行情」頁的 K 線歷史資料，以及連不到電腦代理時的每日行情，來自 FinMind。手續費以 0.1425% × 折數、無條件捨去，整股與零股各自套用最低手續費；證交稅股票 0.3%、現股當沖 0.15%、ETF 0.1%。賣出以先進先出（FIFO）沖銷計算已實現損益。</p>
     <p>配息以除息日前一天的持股計算、於除息日認列（實際入帳約晚一個月），扣匯費並在單筆 ≥ 20,000 元時扣二代健保 2.11%。上市「權息」事件交易所只公布合計值，需你確認現金部分。</p>
     <p>月度名單以等權百分比記帳：進場價＝進場日收盤、期末價＝下一期進場日收盤；含期間內的配息；成本依「新進買入＋上期出清」的權重計算，含滑價。最大回撤以每期期末淨值計算。試算僅供參考，不構成投資建議。</p>
     <p>所有資料只存在這台裝置的瀏覽器（localStorage），換裝置請用匯出／匯入。</p>
@@ -583,7 +607,7 @@ fieldset.group legend{font-size:13px;font-weight:700;color:var(--mute);padding:0
       <section><h3>模型月度名單</h3>
         <p>按「＋ 新組合」選「模型月度名單」，每月按「匯入本月名單」貼上或選 CSV。紙上模擬期、停止條件等參數在「設定 → 投資計畫」填寫。</p></section>
       <section><h3>行情查詢</h3>
-        <p>點分頁列最左邊的「行情」，預設顯示加權指數、櫃買指數、0050 和台積電。在搜尋框輸入代號或公司名稱（例如 2330、台積電）就能查其他股票，會看到即時價、開高低、成交量、近兩個月收盤走勢和最近 10 個交易日的行情。查過的會留在右側「最近查詢」。近日行情優先向電腦上的 <code>python stock-proxy.py</code> 要證交所資料；連不到時（例如手機）自動改用免費的 FinMind，只會送出股票代號。名稱搜尋需要電腦代理，手機請輸入代號。</p></section>
+        <p>點分頁列最左邊的「行情」，預設顯示加權指數、櫃買指數、0050 和台積電。在搜尋框輸入代號或公司名稱（例如 2330、台積電）就能查其他股票，會看到即時價、開高低、成交量、K 線圖和最近 10 個交易日的行情。K 線可切換日／週／月，左右拖曳看不同時間，滑鼠滑過或手指按住看當天數值，＋／− 調整顯示根數。查過的會留在右側「最近查詢」。K 線的歷史資料來自免費的 FinMind；近日行情優先向電腦上的 <code>python stock-proxy.py</code> 要證交所資料；連不到時（例如手機）也改用 FinMind，只會送出股票代號。名稱搜尋需要電腦代理，手機請輸入代號。</p></section>
       <section><h3>報價與手機</h3>
         <ul>
           <li>即時報價：在「設定 → 行情代理」填入 Worker 網址和金鑰。</li>
@@ -1265,7 +1289,7 @@ async function apiOnce(path, base) {
 }
 async function refreshQuotes({ silent = false } = {}) {
   if (!silent) { histOff = 0; divMiss = 0; }   // 手動更新時重試收盤價與配息
-  if (view === "market") { if (!silent) mkt.at[mkt.sel] = 0; return loadMarket({ silent }); }
+  if (view === "market") { if (!silent) mkt.at[mkt.sel] = mkt.hAt[mkt.sel] = 0; return loadMarket({ silent }); }
   const codes = allCodes();
   if (!codes.length) { renderFeed(); ensureBackground(); return; }
   setBusy(true);
@@ -1798,12 +1822,12 @@ function niceRange(lo, hi) {
 }
 /** 折線圖（SVG 依容器等比縮放，文字與圓點不變形）。series: [{pts:[{x,y}], color, label, dash}]；
  *  滑過或點按會顯示該期數值（見 #side／#mainList 上的 pointer 事件） */
-function lineChart(series, { fmt, tick = fmt, empty, h = 280, area = false, bounds = [], extra = [], zero = true, w = 640 }) {
-  const W = w, H = h, box = `class="chart-box" style="aspect-ratio:${W}/${H}"`;
+function lineChart(series, { fmt, tick = fmt, empty, h = 280, area = false, bounds = [], extra = [] }) {
+  const W = 640, H = h, box = `class="chart-box" style="aspect-ratio:${W}/${H}"`;
   const valid = series.filter((s) => s.pts.length >= 2);
   if (!valid.length) return `<div ${box}><div class="ph">${esc(empty)}</div></div>`;
   const all = valid.flatMap((s) => s.pts.map((p) => p.y)).filter(finite);
-  const [lo, hi, step] = zero ? niceRange(Math.min(0, ...all), Math.max(0, ...all)) : niceRange(Math.min(...all), Math.max(...all));   // 價格圖不必含 0
+  const [lo, hi, step] = niceRange(Math.min(0, ...all), Math.max(0, ...all));
   const labW = Math.max(...[lo, hi].map((v) => String(tick(v, step)).length));
   const P = { l: Math.max(70, 12 * labW + 22), r: 18, t: 18, b: 38 };   // 左邊留給最長的刻度文字（20px 等寬字約 12 單位）
   const n = Math.max(...valid.map((s) => s.pts.length));
@@ -1944,6 +1968,7 @@ document.addEventListener("click", (e) => {
     if (view !== "market") { view = "market"; history.replaceState(null, "", "#market"); render(); }
     loadMarket({ silent: true }); return;
   }
+  if (t.dataset.kp || t.dataset.kz || t.hasAttribute("data-klatest")) return kClick(t);
   if (t.dataset.mktsel) return mktSelect(t.dataset.mktsel);
   if (t.hasAttribute("data-mktclear")) { mkt.recent = []; saveMkt(); renderMarket(); return; }
   if (t.id === "addPf") return openPf();
@@ -2557,17 +2582,23 @@ $("#installBtn").addEventListener("click", async () => {
  * ==================================================================== */
 const MKT_FIXED = ["TAIEX", "TPEX", "0050", "2330"];
 const MKT_NAME = { TAIEX: "加權指數", TPEX: "櫃買指數", "0050": "元大台灣50", "2330": "台積電" };
+/* ---- K 線圖：日／週／月、均線、成交量；拖曳看更早、按住或滑過看數值 ---- */
+const K_MA = [[5, "var(--amber)"], [20, "var(--s-bench)"], [60, "var(--mute)"]];
+const K_ZOOM = [30, 60, 120, 250], K_UNIT = { D: "日", W: "週", M: "月" };
+const kc = { p: "D", n: 60, off: 0, sel: null, code: null, bars: [], events: [] };
 const MKT_KEY = "tw-sim-mkt";   // 最近查詢與代號清單：與持股資料分開，不進匯出備份
 let view = location.hash === "#market" ? "market" : "pf";
-const mkt = { sel: "TAIEX", q: {}, daily: {}, at: {}, miss: {}, dErr: {}, qErr: null, busy: false, recent: [], names: null, namesAt: 0 };
+const mkt = { sel: "TAIEX", q: {}, daily: {}, at: {}, miss: {}, dErr: {}, hist: {}, hErr: {}, hAt: {}, qErr: null, busy: false, recent: [], names: null, namesAt: 0 };
 try {
   const m = JSON.parse(localStorage.getItem(MKT_KEY)) || {};
   if (Array.isArray(m.recent)) mkt.recent = m.recent.filter((c) => CODE_RE.test(c)).slice(0, 6);
   if (m.names && typeof m.names === "object" && Object.keys(m.names).length < 5000) { mkt.names = m.names; mkt.namesAt = +m.namesAt || 0; }
   if (CODE_RE.test(m.sel)) mkt.sel = m.sel;
+  if (K_UNIT[m.kp]) kc.p = m.kp;
+  if (K_ZOOM.includes(m.kn)) kc.n = m.kn;
 } catch { /* 沒有或損壞就用預設 */ }
 function saveMkt() {
-  try { localStorage.setItem(MKT_KEY, JSON.stringify({ sel: mkt.sel, recent: mkt.recent, names: mkt.names, namesAt: mkt.namesAt })); } catch { /* 空間不足時只是不記住 */ }
+  try { localStorage.setItem(MKT_KEY, JSON.stringify({ sel: mkt.sel, recent: mkt.recent, names: mkt.names, namesAt: mkt.namesAt, kp: kc.p, kn: kc.n })); } catch { /* 空間不足時只是不記住 */ }
 }
 const mktName = (c) => mkt.q[c]?.name || mkt.daily[c]?.name || mkt.names?.[c]?.[0] || MKT_NAME[c] || "";
 const isIndex = (c) => c === "TAIEX" || c === "TPEX";
@@ -2602,18 +2633,36 @@ function mktSelect(code) {
   saveMkt(); renderMarket(); loadMarket({ silent: true });
 }
 /** 每日行情備援：連不到電腦代理時（例如手機）由瀏覽器直接問 FinMind，只送出股票代號 */
-async function finmindDaily(code) {
-  const [y, m] = todayStr().split("-").map(Number);
-  const from = m > 1 ? `${y}-${String(m - 1).padStart(2, "0")}-01` : `${y - 1}-12-01`;   // 上個月 1 日起，與代理相同
-  const id = code === "TPEX" ? "TPEx" : code;
-  const res = await fetch(`https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockPrice&data_id=${encodeURIComponent(id)}&start_date=${from}`,
+function lastMonthStart() { const [y, m] = todayStr().split("-").map(Number); return m > 1 ? `${y}-${String(m - 1).padStart(2, "0")}-01` : `${y - 1}-12-01`; }   // 與代理的範圍相同
+async function finmind(dataset, id, from) {
+  const res = await fetch(`https://api.finmindtrade.com/api/v4/data?dataset=${dataset}&data_id=${encodeURIComponent(id)}&start_date=${from}`,
     { signal: AbortSignal.timeout(15000), referrerPolicy: "no-referrer", credentials: "omit" });
   const body = await res.json().catch(() => ({}));
   if (!res.ok || !Array.isArray(body.data)) throw new Error(res.status === 402 ? "FinMind 免費次數暫時用完，請稍後再試" : `FinMind 回應錯誤（${res.status}）`);
+  return body.data;
+}
+/** K 線用的近五年日資料；只有出現價格斷層時才多查分割、除權、減資的官方參考價 */
+async function loadHist(code) {
+  const from = `${+todayStr().slice(0, 4) - 5}${todayStr().slice(4, 7)}-01`;
+  const d = await finmindDaily(code, from);
+  if (!d) return { rows: [], official: [] };
+  if (isIndex(code) || !priceGaps(d.rows).length) return { rows: d.rows, official: [] };
+  const [split, div, cut] = await Promise.all(["TaiwanStockSplitPrice", "TaiwanStockDividendResult", "TaiwanStockCapitalReductionReferencePrice"].map((t) => finmind(t, code, from)));
+  const official = [
+    ...split.map((x) => ({ date: x.date, before: x.before_price, after: x.after_price })),
+    ...div.map((x) => ({ date: x.date, before: x.before_price, after: x.reference_price, minor: Math.abs(x.reference_price / x.before_price - 1) <= 0.11, cash: !String(x.stock_or_cache_dividend).includes("權") })),
+    ...cut.map((x) => ({ date: x.date, before: x.ClosingPriceonTheLastTradingDay, after: x.PostReductionReferencePrice })),
+  ].filter((e) => DATE_RE.test(e.date) && e.before > 0 && e.after > 0);
+  return { rows: d.rows, official };
+}
+async function finmindDaily(code, from = lastMonthStart()) {
+  const data = await finmind("TaiwanStockPrice", code === "TPEX" ? "TPEx" : code, from);
   const px = (v) => finite(v) && v > 0 ? v : null;
-  const rows = body.data.filter((r) => DATE_RE.test(r.date) && px(r.close)).map((r) => ({ date: r.date, open: px(r.open), high: px(r.max), low: px(r.min), close: r.close,
+  const rows = data.filter((r) => DATE_RE.test(r.date) && px(r.close)).map((r) => ({ date: r.date, open: px(r.open), high: px(r.max), low: px(r.min), close: r.close,
     change: finite(r.spread) ? r.spread : null, volume: isIndex(code) || !finite(r.Trading_Volume) ? null : r.Trading_Volume / 1000 }))
     .sort((a, b) => a.date.localeCompare(b.date));
+  // FinMind 在除權息、分割當天把漲跌填成 0：收盤明明有變動時視為沒有資料
+  rows.forEach((r, i) => { if (i && r.change === 0 && r.close !== rows[i - 1].close) r.change = null; });
   return rows.length ? { code, name: "", market: isIndex(code) ? "指數" : "", rows, src: "FinMind" } : null;
 }
 const isPhone = /Android|iPhone|iPad/.test(navigator.userAgent);
@@ -2648,6 +2697,13 @@ async function loadMarket({ silent = false } = {}) {
       mkt.at[c] = Date.now();
       if (view === "market") renderMarket();
     }
+    // K 線用的近五年日資料：一檔抓一次，失敗 10 分鐘後再試
+    if (location.protocol !== "file:" && !mkt.hist[sel] && !mkt.miss[sel] && !(mkt.hAt[sel] > Date.now() - 600000)) {
+      try { mkt.hist[sel] = await loadHist(sel); delete mkt.hErr[sel]; }
+      catch { mkt.hErr[sel] = true; }
+      mkt.hAt[sel] = Date.now();
+      if (view === "market") renderMarket();
+    }
     // 代號清單（輸入名稱搜尋用），一週更新一次
     if (location.protocol !== "file:" && !histDown() && !(mkt.namesAt > Date.now() - 7 * 86400e3)) {
       try { const r = await api("/api/names"); mkt.names = r.names; mkt.namesAt = Date.now(); saveMkt(); fillNames(); } catch { /* 沒有清單仍可用代號查 */ }
@@ -2657,6 +2713,183 @@ async function loadMarket({ silent = false } = {}) {
     if (mkt.again) { mkt.again = false; loadMarket({ silent: true }); }
   }
 }
+/** 找出價格斷層：開盤參考價與前一日收盤差超過一成，不可能是正常漲跌 */
+function priceGaps(rows) {
+  return rows.filter((r, i) => i && Math.abs((r.close - (r.change || 0)) / rows[i - 1].close - 1) > 0.11).map((r) => r.date);
+}
+/** 依官方參考價（分割、減資、大額配股）把之前的價量換算成目前的股數基準；查不到原因的斷層不動，另外標示。小額配股與配息不處理 */
+function adjustSplits(rows, official) {
+  const out = rows.map((r) => ({ ...r })), events = [], unknown = [], cash = [];
+  const at = new Map();
+  for (const e of official) { const r = rows.find((x) => x.date >= e.date); if (r && r !== rows[0]) at.set(r.date, e); }
+  const gaps = new Set(priceGaps(rows));
+  let f = 1;
+  for (let i = out.length - 1; i >= 0; i--) {
+    const r = out[i], e = at.get(r.date);
+    if (e) r.change = r.close - e.after;
+    if (f !== 1) {
+      for (const k of ["open", "high", "low", "close", "change"]) if (finite(r[k])) r[k] *= f;
+      if (finite(r.volume)) r.volume /= f;
+    }
+    if (e?.minor) continue;
+    if (e?.cash) cash.push(r.date);   // 大額現金股利：缺口是真的除息，保留
+    else if (e) {
+      let g = e.after / e.before;
+      const inv = g < 1 ? 1 / g : g, whole = Math.round(inv);
+      if (whole > 1 && Math.abs(inv - whole) / whole < 0.005) g = g < 1 ? 1 / whole : whole;   // 參考價四捨五入的誤差
+      events.push({ date: r.date, g }); f *= g;
+    } else if (gaps.has(r.date)) unknown.push(r.date);
+  }
+  return { rows: out, events, unknown, cash };
+}
+function weekKey(d) { const x = new Date(d + "T00:00:00Z"); return addDays(d, -((x.getUTCDay() + 6) % 7)); }
+function kBars(rows, p) {
+  const bars = [];
+  for (const r of rows) {
+    const key = p === "D" ? r.date : p === "W" ? weekKey(r.date) : r.date.slice(0, 7);
+    const o = r.open ?? r.close, h = Math.max(r.high ?? r.close, o, r.close), l = Math.min(r.low ?? r.close, o, r.close);
+    const b = bars[bars.length - 1];
+    if (b && b.key === key) {
+      b.h = Math.max(b.h, h); b.l = Math.min(b.l, l); b.c = r.close; b.to = r.date;
+      if (finite(r.volume)) b.v = (b.v || 0) + r.volume;
+    } else bars.push({ key, from: r.date, to: r.date, o, h, l, c: r.close, v: finite(r.volume) ? r.volume : null, chg: p === "D" ? r.change : null });
+  }
+  bars.forEach((b, i) => {
+    const prev = bars[i - 1];
+    if (!finite(b.chg)) b.chg = prev ? b.c - prev.c : null;
+    b.pct = finite(b.chg) && b.c - b.chg > 0 ? b.chg / (b.c - b.chg) : null;
+  });
+  for (const [w] of K_MA) for (let i = 0, sum = 0; i < bars.length; i++) {
+    sum += bars[i].c - (i >= w ? bars[i - w].c : 0);
+    bars[i]["m" + w] = i >= w - 1 ? sum / w : null;
+  }
+  return bars;
+}
+/** 盤中當天還沒有日資料時，用即時報價補一列；開盤前還沒有開盤價，不補 */
+function withLive(rows, q) {
+  if (!q || !finite(q.price) || !finite(q.open) || !q.date || !rows.length) return rows;
+  const iso = `${q.date.slice(0, 4)}-${q.date.slice(4, 6)}-${q.date.slice(6, 8)}`;
+  return iso > rows[rows.length - 1].date ? [...rows, { date: iso, open: q.open, high: q.high, low: q.low, close: q.price,
+    change: finite(q.prevClose) ? q.price - q.prevClose : null, volume: q.volume, live: true }] : rows;
+}
+function renderK(c) {
+  const el = $("#kWrap");
+  const merged = new Map([...(mkt.hist[c]?.rows || []), ...(mkt.daily[c]?.rows || [])].map((r) => [r.date, r]));
+  const raw = withLive([...merged.values()].sort((a, b) => a.date.localeCompare(b.date)), mkt.q[c]);
+  if (!raw.length) { el.innerHTML = ""; kc.code = null; return; }
+  if (!$("#kPlot")) {
+    el.innerHTML = `<div class="sec-head"><h2>K 線圖</h2>
+        <div class="k-tools" role="group" aria-label="K 線週期">${Object.entries(K_UNIT).map(([p, t]) => `<button type="button" data-kp="${p}">${t}</button>`).join("")}</div></div>
+      <div class="k-info" id="kInfo"></div>
+      <div class="k-plot" id="kPlot" tabindex="0" role="img"></div>
+      <div class="k-foot"><p class="chip" id="kNote"></p><div class="k-tools" role="group" aria-label="顯示範圍">
+        <button type="button" data-klatest hidden>最新</button><button type="button" data-kz="1" aria-label="顯示更多根">−</button><button type="button" data-kz="-1" aria-label="放大">＋</button></div></div>`;
+    kObserver.disconnect(); kObserver.observe($("#kPlot"));
+  }
+  if (kc.code !== c) Object.assign(kc, { code: c, off: 0, sel: null });
+  const adj = adjustSplits(raw, mkt.hist[c]?.official || []), had = kc.bars.length;
+  kc.events = adj.events; kc.unknown = adj.unknown; kc.cash = adj.cash; kc.rows = adj.rows;
+  kc.bars = kBars(adj.rows, kc.p);
+  if (kc.bars.length !== had) kc.sel = null;   // 補進較早的資料後，原本的位置已不是同一根
+  drawK();
+}
+function drawK() {
+  const el = $("#kPlot"); if (!el || !kc.bars.length) return;
+  const W = Math.round(el.clientWidth); if (W < 80) return;
+  const bars = kc.bars, n = Math.min(kc.n, bars.length);
+  kc.off = Math.max(0, Math.min(kc.off, bars.length - n));
+  const start = bars.length - kc.off - n, vis = bars.slice(start, start + n);
+  const hasVol = vis.some((b) => finite(b.v)), H = W < 600 ? 330 : 420;
+  let hi = -Infinity, lo = Infinity;
+  for (const b of vis) { hi = Math.max(hi, b.h); lo = Math.min(lo, b.l); for (const [w] of K_MA) if (b["m" + w] != null) { hi = Math.max(hi, b["m" + w]); lo = Math.min(lo, b["m" + w]); } }
+  const pad = (hi - lo || hi * 0.02) * 0.05; hi += pad; lo = Math.max(0, lo - pad);
+  const step = niceRange(lo, hi)[2], dp = step >= 1 ? 0 : step >= 0.1 ? 1 : 2;
+  const lab = (v) => v.toLocaleString("zh-TW", { minimumFractionDigits: dp, maximumFractionDigits: dp });
+  const last = bars[bars.length - 1], lastTxt = fmtPrice(last.c);
+  const R = Math.max(lab(hi).length, lastTxt.length) * 7.3 + 12, T = 8, xAxis = 22, volH = hasVol ? Math.round(H * 0.18) : 0;
+  const pB = H - xAxis - volH - (hasVol ? 10 : 0), vB = H - xAxis, plotW = W - R, bw = plotW / n;
+  const y = (v) => T + (hi - v) / (hi - lo) * (pB - T), x = (i) => (i + 0.5) * bw, f = (v) => v.toFixed(1);
+  kc.geo = { bw, n, start, plotW };
+  let s = "";
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) s += `<line class="grid" x1="0" x2="${plotW}" y1="${f(y(v))}" y2="${f(y(v))}"/><text x="${plotW + 6}" y="${f(y(v) + 4)}">${lab(v)}</text>`;
+  // 時間軸：先放跨年，再補月份，彼此至少隔 46px
+  const marks = [], put = (i, t) => { const px = i * bw; if (px > 14 && px < plotW - 20 && marks.every((m) => Math.abs(m.px - px) >= 46)) marks.push({ px, t }); };
+  const cut = (len) => vis.map((b, i) => i).filter((i) => i && vis[i].to.slice(0, len) !== vis[i - 1].to.slice(0, len));
+  cut(4).forEach((i) => put(i, vis[i].to.slice(0, 4)));
+  cut(7).forEach((i) => put(i, `${+vis[i].to.slice(5, 7)}月`));
+  for (const m of marks) s += `<line class="grid" x1="${f(m.px)}" x2="${f(m.px)}" y1="${T}" y2="${vB}"/><text x="${f(m.px)}" y="${H - 6}" text-anchor="middle">${m.t}</text>`;
+  const vMax = Math.max(1, ...vis.map((b) => b.v || 0)), body = Math.max(1, Math.min(14, bw * 0.7));
+  vis.forEach((b, i) => {
+    const d = b.c - b.o || b.chg || 0, cls = d > 0 ? "ku" : d < 0 ? "kd" : "kf", top = y(Math.max(b.o, b.c)), h = Math.max(1, Math.abs(y(b.o) - y(b.c)));
+    s += `<g class="${cls}"><line x1="${f(x(i))}" x2="${f(x(i))}" y1="${f(y(b.h))}" y2="${f(y(b.l))}"/><rect x="${f(x(i) - body / 2)}" y="${f(top)}" width="${f(body)}" height="${f(h)}"/>`
+      + (b.v ? `<rect class="kv" x="${f(x(i) - body / 2)}" y="${f(vB - b.v / vMax * volH)}" width="${f(body)}" height="${f(b.v / vMax * volH)}"/>` : "") + `</g>`;
+  });
+  for (const [w, color] of K_MA) {
+    const pts = vis.map((b, i) => b["m" + w] == null ? null : `${f(x(i))},${f(y(b["m" + w]))}`).filter(Boolean);
+    if (pts.length > 1) s += `<polyline points="${pts.join(" ")}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linejoin="round"/>`;
+  }
+  if (last.c >= lo && last.c <= hi) s += `<line class="k-last" x1="0" x2="${plotW}" y1="${f(y(last.c))}" y2="${f(y(last.c))}"/>
+    <rect class="k-tag" x="${f(plotW)}" y="${f(y(last.c) - 9)}" width="${f(R)}" height="18"/><text class="k-tagt" x="${plotW + 6}" y="${f(y(last.c) + 4)}">${lastTxt}</text>`;
+  const si = kc.sel == null ? -1 : kc.sel - start;
+  if (si >= 0 && si < n) s += `<line class="k-x" x1="${f(x(si))}" x2="${f(x(si))}" y1="${T}" y2="${vB}"/>`;
+  else kc.sel = null;
+  el.style.height = H + "px";
+  el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${s}</svg>`;
+
+  const b = kc.sel != null ? bars[kc.sel] : vis[n - 1], unit = K_UNIT[kc.p], day = (d) => d.replaceAll("-", "/");
+  const when = kc.p === "D" ? day(b.to) : kc.p === "W" ? `${day(b.from)}–${mmdd(b.to)}` : day(b.key);
+  $("#kInfo").innerHTML = `<p><b class="num">${when}</b>${[["開", b.o], ["高", b.h], ["低", b.l], ["收", b.c]].map(([k, v]) => `<span>${k} <span class="num">${fmtPrice(v)}</span></span>`).join("")}<span class="num ${tone(b.pct)}">${fmtPct(b.pct)}</span>${finite(b.v) ? `<span>量 <span class="num">${fmtInt(b.v)}</span></span>` : ""}</p>
+    <p>${K_MA.map(([w, color]) => `<span class="k-ma"><i style="background:${color}"></i>${w}${unit} <span class="num">${b["m" + w] == null ? "—" : fmtPrice(b["m" + w])}</span></span>`).join("")}</p>`;
+  el.setAttribute("aria-label", `${mktName(kc.code) || kc.code} ${unit} K 線，${day(vis[0].from)} 至 ${day(vis[n - 1].to)}，最高 ${fmtPrice(Math.max(...vis.map((q) => q.h)))}，最低 ${fmtPrice(Math.min(...vis.map((q) => q.l)))}。左右鍵逐根查看`);
+  const ev = kc.events.filter((q) => q.date > vis[0].from).map(({ date, g }) => { const k = g < 1 ? 1 / g : g, whole = Number.isInteger(+k.toFixed(6)); return `${day(date)} ${whole ? (g < 1 ? `每 1 股變 ${Math.round(k)} 股` : `每 ${Math.round(k)} 股併為 1 股`) : "股本調整"}，之前的價量已換算`; });
+  const h = mkt.hist[kc.code];
+  const seen = (list) => list.filter((q) => q > vis[0].from && q <= vis[n - 1].to);
+  $("#kNote").textContent = [...ev, seen(kc.cash).length ? `${seen(kc.cash).map(day).join("、")} 大額除息，缺口屬正常` : "", h && seen(kc.unknown).length ? `${seen(kc.unknown).map(day).join("、")} 價格有斷層但查不到原因，未換算` : "", !h && mkt.hErr[kc.code] ? "較早的資料暫時抓不到，只顯示近兩個月" : !h ? "較早的資料讀取中…" : "", "未還原配息與小額配股"].filter(Boolean).join("；");
+  document.querySelectorAll("[data-kp]").forEach((t) => t.setAttribute("aria-pressed", t.dataset.kp === kc.p));
+  $("[data-klatest]").hidden = !kc.off;
+  $('[data-kz="1"]').disabled = kc.n >= Math.min(K_ZOOM[K_ZOOM.length - 1], bars.length); $('[data-kz="-1"]').disabled = kc.n <= K_ZOOM[0];
+}
+const kObserver = new ResizeObserver(() => { const el = $("#kPlot"); if (el && Math.round(el.clientWidth) !== +el.firstElementChild?.getAttribute("width")) drawK(); });
+function kClick(t) {
+  if (t.dataset.kp) { Object.assign(kc, { p: t.dataset.kp, off: 0, sel: null }); kc.bars = kBars(kc.rows, kc.p); saveMkt(); }
+  else if (t.dataset.kz) { const i = K_ZOOM.indexOf(kc.n) + +t.dataset.kz; if (K_ZOOM[i]) kc.n = K_ZOOM[i]; kc.sel = null; saveMkt(); }
+  else { kc.off = 0; kc.sel = null; }
+  drawK();
+}
+/* 滑鼠：滑過看數值、拖曳移動。觸控：左右拖曳移動、點一下或按住看數值；上下滑仍是捲動網頁 */
+let kDrag = null;
+const kPick = (e) => { const g = kc.geo, r = $("#kPlot").getBoundingClientRect(); kc.sel = g.start + Math.max(0, Math.min(g.n - 1, Math.floor((e.clientX - r.left) / g.bw))); drawK(); };
+document.addEventListener("pointerdown", (e) => {
+  const el = e.target.closest?.("#kPlot"); if (!el || e.button || !e.isPrimary) return;
+  clearTimeout(kDrag?.t);
+  el.setPointerCapture(e.pointerId);
+  const d = kDrag = { id: e.pointerId, x: e.clientX, off: kc.off, mode: null };
+  if (e.pointerType !== "mouse") d.t = setTimeout(() => { if (kDrag === d && !d.mode) { d.mode = "look"; kPick(e); } }, 300);
+});
+document.addEventListener("pointermove", (e) => {
+  if (!kDrag) { if (e.pointerType === "mouse") { if (e.target.closest?.("#kPlot")) kPick(e); else if (kc.sel != null && $("#kPlot") && !$("#kPlot").matches(":focus-visible")) { kc.sel = null; drawK(); } } return; }
+  if (e.pointerId !== kDrag.id || !$("#kPlot")) return;
+  if (!kDrag.mode && Math.abs(e.clientX - kDrag.x) > 6) { kDrag.mode = "pan"; clearTimeout(kDrag.t); }
+  if (kDrag.mode === "look") kPick(e);
+  else if (kDrag.mode === "pan") { kc.off = kDrag.off + Math.round((e.clientX - kDrag.x) / kc.geo.bw); kc.sel = null; drawK(); }
+});
+for (const type of ["pointerup", "pointercancel"]) document.addEventListener(type, (e) => {
+  if (!kDrag || e.pointerId !== kDrag.id) return;
+  clearTimeout(kDrag.t);
+  if (type === "pointerup" && !kDrag.mode && $("#kPlot")) kPick(e);
+  kDrag = null;
+});
+document.addEventListener("keydown", (e) => {
+  if (e.target.id !== "kPlot" || !["ArrowLeft", "ArrowRight", "Escape"].includes(e.key)) return;
+  e.preventDefault();
+  if (e.key === "Escape") kc.sel = null;
+  else {
+    const g = kc.geo, i = Math.max(0, Math.min(kc.bars.length - 1, (kc.sel ?? g.start + g.n) + (e.key === "ArrowLeft" ? -1 : 1)));
+    if (i < g.start) kc.off += g.start - i; else if (i >= g.start + g.n) kc.off -= i - (g.start + g.n - 1);
+    kc.sel = i;
+  }
+  drawK();
+});
 /** 搜尋建議：只放與目前輸入相符的前 20 筆，不把兩千多筆一次塞進 datalist */
 function fillNames() {
   const dl = $("#mktNames"), t = ($("#mktQ")?.value || "").trim().toUpperCase();
@@ -2712,24 +2945,12 @@ function renderMarket() {
     return `<button type="button" data-mktsel="${esc(code)}" aria-pressed="${code === c}"><span>${esc({ TAIEX: "加權指數", TPEX: "櫃買指數" }[code] || code)}</span><b class="num ${tone(p)}">${fmtPct(p)}</b></button>`;
   }).join("");
 
-  // 近日行情：圖＋表（新到舊）
-  const rows = (d?.rows || []).slice();
-  const q = mkt.q[c];
-  if (q && finite(q.price) && q.date) {   // 盤中當天還沒有日資料：用即時報價補一列
-    const iso = `${q.date.slice(0, 4)}-${q.date.slice(4, 6)}-${q.date.slice(6, 8)}`;
-    if (rows.length && iso > rows[rows.length - 1].date)
-      rows.push({ date: iso, open: q.open, high: q.high, low: q.low, close: q.price, change: finite(q.prevClose) ? q.price - q.prevClose : null, volume: q.volume, live: true });
-  }
+  // K 線與近日行情表；K 線容器只建立一次，自動更新時不打斷拖曳
+  if (!$("#kWrap")) $("#mainList").innerHTML = `<div id="kWrap"></div><div id="mktDays"></div>`;
+  renderK(c);
+  const rows = withLive(d?.rows || [], mkt.q[c]);
   let html = "";
   if (rows.length) {
-    const first = rows[0].close, lastR = rows[rows.length - 1];
-    const span = lastR.close / first - 1;
-    const step = niceRange(Math.min(...rows.map((r) => r.close)), Math.max(...rows.map((r) => r.close)))[2];
-    const cw = Math.round(Math.max(480, ($("#mainList").clientWidth || 640) * 1.15));   // 依主欄寬度定圖寬，文字在桌機與手機都約 17px
-    const tickFmt = (v) => v.toLocaleString("zh-TW", { maximumFractionDigits: step < 1 ? 2 : 0 });
-    html += `<div class="sec-head"><h2>近兩個月收盤</h2><span class="chip">${mmdd(rows[0].date)} 起 <span class="num ${tone(span)}">${fmtPct(span)}</span></span></div>
-      ${lineChart([{ pts: rows.map((r) => ({ x: r.date, y: r.close })), color: span >= 0 ? "var(--up)" : "var(--down)", label: "收盤" }],
-        { fmt: fmtPrice, tick: tickFmt, zero: false, w: cw, h: Math.round(Math.max(260, cw * 0.3)), extra: rows.map((r) => [["漲跌", finite(r.change) ? `${r.change > 0 ? "+" : r.change < 0 ? "−" : ""}${fmtPrice(Math.abs(r.change))}` : "—"]]), empty: "" })}`;
     const recent = rows.slice(-10).reverse();
     html += `<div class="sec-head"><h2>近日行情</h2><span class="chip">最近 ${recent.length} 個交易日</span></div>
       <table class="log days"><caption class="sr">${esc(name || c)} 最近 ${recent.length} 個交易日的開高低收、漲跌與成交量</caption>
@@ -2744,7 +2965,7 @@ function renderMarket() {
           <td class="num ${tone(p)}">${fmtPct(p)}</td>${isIndex(c) ? "" : `<td class="num">${fmtVol(r.volume)}</td>`}</tr>`;
       }).join("")}</tbody></table>`;
   }
-  $("#mainList").innerHTML = html;
+  $("#mktDays").innerHTML = html;
 
   const item = (code) => {
     const n = mktNow(code), p = n && finite(n.chg) && n.prev ? n.chg / n.prev : null;
