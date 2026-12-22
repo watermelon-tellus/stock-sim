@@ -149,7 +149,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .k-plot{border:1px solid var(--line);border-radius:var(--r);background:var(--board);overflow:hidden;cursor:crosshair;touch-action:pan-y;
   user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;box-sizing:content-box}
 .k-plot svg{display:block}
-.k-plot text{fill:var(--dim);font:12px var(--num)}
+.k-plot text{fill:var(--mute);font:13px var(--num)}
 .k-plot .grid{stroke:var(--line);stroke-width:1}
 .ku{stroke:var(--up);fill:var(--up)}.kd{stroke:var(--down);fill:var(--down)}.kf{stroke:var(--mute);fill:var(--mute)}
 .k-plot rect{stroke:none}.k-plot .kv{opacity:.55}
@@ -157,11 +157,13 @@ button,input,select,textarea{font:inherit;color:inherit}
 .k-plot .k-tag{fill:var(--amber)}.k-plot .k-tagt{fill:var(--amber-ink);font-weight:600}
 .k-avg{stroke:var(--bone);stroke-width:1.5;stroke-dasharray:8 4}
 .k-plot .k-atag{fill:var(--board);stroke:var(--bone)}
+.k-sep{stroke:var(--line-2)}
 .k-plot .k-lab{fill:var(--bone);font-weight:600;paint-order:stroke;stroke:var(--board);stroke-width:3px;stroke-linejoin:round}
 .k-tr{fill:var(--bone);stroke:var(--board);stroke-width:1.5;paint-order:stroke}
 .k-x{stroke:var(--bone);stroke-width:1;opacity:.6}
+.k-n{display:grid;place-items:center;min-width:52px;color:var(--bone);font-size:14px;white-space:nowrap}
 .k-foot{display:flex;align-items:flex-start;gap:var(--s3);margin-top:var(--s2)}
-.k-foot .chip{margin:0;flex:1}
+.k-foot .chip{margin:0;flex:1;font-size:14px;color:var(--mute);line-height:1.6}
 .log.days{width:100%;border-collapse:collapse}
 .mkt-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line-3)}
 .mkt-item{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"nm px" "nm pc";gap:0 var(--s3);
@@ -2831,7 +2833,7 @@ function renderK(c) {
       <div class="k-info" id="kInfo"></div>
       <div class="k-plot" id="kPlot" tabindex="0" role="img"></div>
       <div class="k-foot"><p class="chip" id="kNote"></p><div class="k-tools" role="group" aria-label="顯示範圍">
-        <button type="button" data-klatest hidden>最新</button><button type="button" data-kz="1" aria-label="顯示更多根">−</button><button type="button" data-kz="-1" aria-label="放大">＋</button></div></div>`;
+        <button type="button" data-klatest hidden>最新</button><button type="button" data-kz="1" aria-label="顯示更多根">−</button><span class="k-n num" id="kN" aria-live="polite"></span><button type="button" data-kz="-1" aria-label="放大">＋</button></div></div>`;
     kObserver.disconnect(); kObserver.observe($("#kPlot"));
   }
   if (kc.code !== c) Object.assign(kc, { code: c, off: 0, sel: null });
@@ -2865,8 +2867,8 @@ function drawK() {
   const lab = (v) => v.toLocaleString("zh-TW", { minimumFractionDigits: dp, maximumFractionDigits: dp });
   const last = bars[bars.length - 1], lastTxt = fmtPrice(last.c);
   const avgOut = avg == null ? 0 : avg > hi ? 1 : avg < lo ? -1 : 0, avgTxt = avg == null ? "" : (avgOut > 0 ? "↑" : avgOut < 0 ? "↓" : "") + fmtPrice(avg);
-  const R = Math.max(lab(hi).length, lastTxt.length, avgTxt.length + (avgOut ? 1 : 0)) * 7.3 + 12, T = shown(false) ? 30 : 8, xAxis = 22, volH = hasVol ? Math.round(H * 0.18) : 0;
-  const pB = H - xAxis - volH - (hasVol ? 10 : 0) - (shown(true) ? 24 : 0), vB = H - xAxis, plotW = W - R, bw = plotW / n;
+  const R = Math.max(lab(hi).length, lastTxt.length, avgTxt.length + (avgOut ? 1 : 0)) * 7.9 + 12, T = shown(false) ? 30 : 8, xAxis = 22, volH = hasVol ? Math.round(H * 0.18) : 0;
+  const pB = H - xAxis - volH - (hasVol ? 26 : 0) - (shown(true) ? 24 : 0), vB = H - xAxis, plotW = W - R, bw = plotW / n;
   const y = (v) => T + (hi - v) / (hi - lo) * (pB - T), x = (i) => (i + 0.5) * bw, f = (v) => v.toFixed(1);
   kc.geo = { bw, n, start, plotW };
   let s = "";
@@ -2878,6 +2880,10 @@ function drawK() {
   cut(7).forEach((i) => put(i, `${+vis[i].to.slice(5, 7)}月`));
   for (const m of marks) s += `<line class="grid" x1="${f(m.px)}" x2="${f(m.px)}" y1="${T}" y2="${vB}"/><text x="${f(m.px)}" y="${H - 6}" text-anchor="middle">${m.t}</text>`;
   const vMax = Math.max(1, ...vis.map((b) => b.v || 0)), body = Math.max(1, Math.min(14, bw * 0.7));
+  if (hasVol) {   // 成交量區：分隔線、名稱與最高量刻度
+    const vT = vB - volH, vTxt = vMax >= 1e4 ? `${+(vMax / 1e4).toFixed(1)}萬` : fmtInt(vMax);
+    s += `<line class="k-sep" x1="0" x2="${W}" y1="${f(vT - 19)}" y2="${f(vT - 19)}"/><text x="4" y="${f(vT - 5)}">成交量（張）</text><text x="${plotW + 6}" y="${f(vT + 5)}">${vTxt}</text>`;
+  }
   vis.forEach((b, i) => {
     const d = b.c - b.o || b.chg || 0, cls = d > 0 ? "ku" : d < 0 ? "kd" : "kf", top = y(Math.max(b.o, b.c)), h = Math.max(1, Math.abs(y(b.o) - y(b.c)));
     s += `<g class="${cls}"><line x1="${f(x(i))}" x2="${f(x(i))}" y1="${f(y(b.h))}" y2="${f(y(b.l))}"/><rect x="${f(x(i) - body / 2)}" y="${f(top)}" width="${f(body)}" height="${f(h)}"/>`
@@ -2923,9 +2929,10 @@ function drawK() {
   const ev = kc.events.filter((q) => q.date > vis[0].from).map(({ date, g }) => { const k = g < 1 ? 1 / g : g, whole = Number.isInteger(+k.toFixed(6)); return `${day(date)} ${whole ? (g < 1 ? `每 1 股變 ${Math.round(k)} 股` : `每 ${Math.round(k)} 股併為 1 股`) : "股本調整"}，之前的價量已換算`; });
   const h = mkt.hist[kc.code];
   const seen = (list) => list.filter((q) => q > vis[0].from && q <= vis[n - 1].to);
-  $("#kNote").textContent = [...ev, tr.moved ? "你在這之前的買賣紀錄也換算成目前的股數，持股頁仍是原始數字" : "", seen(kc.cash).length ? `${seen(kc.cash).map(day).join("、")} 大額除息，缺口屬正常` : "", h && seen(kc.unknown).length ? `${seen(kc.unknown).map(day).join("、")} 價格有斷層但查不到原因，未換算` : "", !h && mkt.hErr[kc.code] ? "較早的資料暫時抓不到，只顯示近兩個月" : !h ? "較早的資料讀取中…" : "", "未還原配息與小額配股"].filter(Boolean).join("；");
+  $("#kNote").textContent = [...ev, tr.moved ? "你在這之前的買賣紀錄也換算成目前的股數，持股頁仍是原始數字" : "", seen(kc.cash).length ? `${seen(kc.cash).map(day).join("、")} 大額除息，缺口屬正常` : "", h && seen(kc.unknown).length ? `${seen(kc.unknown).map(day).join("、")} 價格有斷層但查不到原因，未換算` : "", !h && mkt.hErr[kc.code] ? "較早的資料暫時抓不到，只顯示近兩個月" : !h ? "較早的資料讀取中…" : "", isIndex(kc.code) ? "" : "除息日出現缺口是正常的，圖上沒有把配息加回來"].filter(Boolean).join("；");
   document.querySelectorAll("[data-kp]").forEach((t) => t.setAttribute("aria-pressed", t.dataset.kp === kc.p));
   $("[data-klatest]").hidden = !kc.off;
+  $("#kN").textContent = `${n} 根`;
   $('[data-kz="1"]').disabled = kc.n >= Math.min(K_ZOOM[K_ZOOM.length - 1], bars.length); $('[data-kz="-1"]').disabled = kc.n <= K_ZOOM[0];
 }
 const kObserver = new ResizeObserver(() => { const el = $("#kPlot"); if (el && Math.round(el.clientWidth) !== +el.firstElementChild?.getAttribute("width")) drawK(); });
