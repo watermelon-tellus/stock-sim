@@ -125,13 +125,17 @@ button,input,select,textarea{font:inherit;color:inherit}
 .mkt-name{display:flex;align-items:baseline;gap:var(--s2);flex-wrap:wrap;margin:0;color:var(--mute);font-size:13px}
 .mkt-name b{font-size:19px;color:var(--bone)}
 .big .cur.chg{color:inherit;font-weight:600}
-.mkt-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s2);margin:0 0 var(--s4)}
-.mkt-strip button{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:2px;min-height:44px;padding:4px 0;font-size:12px;color:var(--mute);cursor:pointer;min-width:0}
-.mkt-strip button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mkt-strip button b{font-size:13px}
-.mkt-strip button:hover{color:var(--bone)}
+.mkt-strip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2);margin:0 0 var(--s4)}
+.mkt-strip button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px var(--s2);align-items:center;min-width:0;
+  padding:var(--s3);background:var(--panel);border:1px solid var(--line-2);border-radius:var(--r);cursor:pointer}
+.mkt-strip button span{font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mkt-strip button svg.i{width:16px;height:16px;color:var(--mute)}
+.mkt-strip button strong{grid-column:1/-1;font-size:20px;font-weight:700;line-height:1.3}
+.mkt-strip button b{grid-column:1/-1;font-size:14px}
+.mkt-strip button:hover{border-color:var(--line-3)}
+.mkt-strip button:active{background:var(--hover)}
 .mkt-strip button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-.mkt-strip button[aria-pressed="true"]{color:var(--bone)}
+@media (min-width:720px){.mkt-strip{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (min-width:1200px){.mkt-strip{display:none}}
 .k-tools{display:flex;gap:4px;margin-left:auto}
 .k-tools button{all:unset;flex:none;white-space:nowrap;box-sizing:border-box;display:grid;place-items:center;min-width:44px;min-height:40px;padding:0 var(--s2);border:1px solid transparent;border-radius:var(--r);
@@ -3320,7 +3324,8 @@ function drawMarket() {
   $("#mktWarn").innerHTML = !qe ? "" : note(`${qe.message === "file" ? "這台裝置還沒設定即時報價" : `即時報價連不上（${esc(qe.name === "AbortError" ? "連線逾時" : qe.name === "TypeError" ? "無法連線" : qe.message)}）`}，先顯示最近收盤或上次報價。請檢查「設定 → 行情代理」的網址和金鑰。`, true);
   $("#mktStrip").innerHTML = MKT_FIXED.map((code) => {   // 窄螢幕：側欄在最下面，指標改放搜尋框下方
     const n = mktNow(code), p = n && finite(n.chg) && n.prev ? n.chg / n.prev : null;
-    return `<button type="button" data-mktsel="${esc(code)}" aria-pressed="${code === c && !listOnly()}"><span>${esc({ TAIEX: "加權指數", TPEX: "櫃買指數" }[code] || code)}</span><b class="num ${tone(p)}">${fmtPct(p)}</b></button>`;
+    return `<button type="button" data-mktsel="${esc(code)}"><span>${esc(isIndex(code) ? MKT_NAME[code] : `${MKT_NAME[code]} ${code}`)}</span><svg class="i" aria-hidden="true"><use href="#i-chev"/></svg>
+      <strong class="num">${n ? fmtPrice(n.price) : "—"}</strong><b class="num ${tone(p)}">${triSm(p)} ${fmtPct(p)}</b></button>`;
   }).join("");
 
   // K 線與近日行情表；K 線容器只建立一次，自動更新時不打斷拖曳
