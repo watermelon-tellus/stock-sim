@@ -157,6 +157,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .k-plot .k-tag{fill:var(--amber)}.k-plot .k-tagt{fill:var(--amber-ink);font-weight:600}
 .k-avg{stroke:var(--bone);stroke-width:1.5;stroke-dasharray:8 4}
 .k-plot .k-atag{fill:var(--board);stroke:var(--bone)}
+.k-plot .k-sm{font-size:11px}
 .k-sep{stroke:var(--line-2)}
 .k-plot .k-lab{fill:var(--bone);font-weight:600;paint-order:stroke;stroke:var(--board);stroke-width:3px;stroke-linejoin:round}
 .k-tr{fill:var(--bone);stroke:var(--board);stroke-width:1.5;paint-order:stroke}
@@ -164,6 +165,17 @@ button,input,select,textarea{font:inherit;color:inherit}
 .k-n{display:grid;place-items:center;min-width:52px;color:var(--bone);font-size:14px;white-space:nowrap}
 .k-foot{display:flex;align-items:flex-start;gap:var(--s3);margin-top:var(--s2)}
 .k-foot .chip{margin:0;flex:1;font-size:14px;color:var(--mute);line-height:1.6}
+.news{list-style:none;margin:0;padding:0;border-top:1px solid var(--line-3)}
+.news li{padding:var(--s3) 0;border-bottom:1px solid var(--line)}
+.news a{display:block;color:var(--bone);text-decoration:none;font-size:16px;line-height:1.55;overflow-wrap:anywhere}
+.news a:hover{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.news a:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.news a:visited{color:var(--mute)}
+.news small{color:var(--mute);font-size:13px}
+.news-more{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s3)}
+.news-scope{margin:0 0 var(--s3);flex-wrap:wrap}
+.sec-head h2 small{font-size:13px;font-weight:500;color:var(--mute)}
+.sec-head h2 small.up{color:var(--up)}.sec-head h2 small.down{color:var(--down)}
 .log.days{width:100%;border-collapse:collapse}
 .mkt-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line-3)}
 .mkt-item{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"nm px" "nm pc";gap:0 var(--s3);
@@ -509,7 +521,7 @@ fieldset.group legend{font-size:13px;font-weight:700;color:var(--mute);padding:0
     </div>
     <p id="pwaNote" hidden></p>
     <p>新聞與研究：<a href="https://m.cnyes.com/news/cat/headline" target="_blank" rel="noopener noreferrer">鉅亨網頭條</a>・<a href="https://goodinfo.tw/tw/index.asp" target="_blank" rel="noopener noreferrer">Goodinfo</a>・<a href="https://www.moneydj.com/" target="_blank" rel="noopener noreferrer">MoneyDJ</a></p>
-    <p>報價來源：臺灣證券交易所基本市況報導（盤中約 5 秒延遲）、證交所與櫃買中心每日收盤行情及除權息資料；「行情」頁的 K 線歷史資料，以及連不到電腦代理時的每日行情，來自 FinMind。手續費以 0.1425% × 折數、無條件捨去，整股與零股各自套用最低手續費；證交稅股票 0.3%、現股當沖 0.15%、ETF 0.1%。賣出以先進先出（FIFO）沖銷計算已實現損益。</p>
+    <p>報價來源：臺灣證券交易所基本市況報導（盤中約 5 秒延遲）、證交所與櫃買中心每日收盤行情及除權息資料；「行情」頁的 K 線歷史資料，新聞標題，以及連不到電腦代理時的每日行情，來自 FinMind。手續費以 0.1425% × 折數、無條件捨去，整股與零股各自套用最低手續費；證交稅股票 0.3%、現股當沖 0.15%、ETF 0.1%。賣出以先進先出（FIFO）沖銷計算已實現損益。</p>
     <p>配息以除息日前一天的持股計算、於除息日認列（實際入帳約晚一個月），扣匯費並在單筆 ≥ 20,000 元時扣二代健保 2.11%。上市「權息」事件交易所只公布合計值，需你確認現金部分。</p>
     <p>月度名單以等權百分比記帳：進場價＝進場日收盤、期末價＝下一期進場日收盤；含期間內的配息；成本依「新進買入＋上期出清」的權重計算，含滑價。最大回撤以每期期末淨值計算。試算僅供參考，不構成投資建議。</p>
     <p>所有資料只存在這台裝置的瀏覽器（localStorage），換裝置請用匯出／匯入。</p>
@@ -625,8 +637,15 @@ fieldset.group legend{font-size:13px;font-weight:700;color:var(--mute);padding:0
           <li><b>股票分割、減資、大額配股</b>：之前的價量會換算成現在的基準，並在圖下註明。</li>
           <li><b>配息和小額配股</b>：沒有還原，除息日出現缺口是正常的。</li>
         </ul></section>
-      <section><h3>K 線資料與次數限制</h3>
-        <p>歷史資料來自免費的 FinMind，只會送出股票代號。官方上限是每小時 300 次。查一檔通常用 1 到 2 次，有分割、減資或大額配息的約 4 到 5 次，重新開啟網頁後要再抓一次，也會算次數。用完時，手機新查的股票會暫時沒有 K 線，開著電腦代理則還有近兩個月；即時報價不受影響。過一陣子再按「更新報價」即可。</p></section>
+      <section><h3>看新聞</h3>
+        <ul>
+          <li><b>早報</b>：點分頁列的「新聞」，列出近 24 小時和你有關的新聞，每檔最多 3 則。可切換我的持股、模型名單（最新一期）、最近查詢，最多看 30 檔。</li>
+          <li><b>個股新聞</b>：在「行情」查一檔股票，K 線圖下面就是最近 3 天的新聞，按「再往前 3 天」看更早的。加權和櫃買指數沒有新聞。</li>
+          <li><b>怎麼選的</b>：論壇、社群和券商文章不列，轉載的同一則合併成一則，「另有幾家報導」代表有多少媒體刊登。越多家報導的，在早報排越前面。</li>
+          <li>這裡只有標題，點了會開啟原媒體網站。篩選由程式自動完成，可能漏掉或誤併。</li>
+        </ul></section>
+      <section><h3>K 線、新聞資料與次數限制</h3>
+        <p>歷史資料和新聞都來自免費的 FinMind，只會送出股票代號。官方上限是每小時 300 次。查一檔的 K 線和 3 天新聞約 4 到 8 次，早報每檔約 2 次；重新開啟網頁後要再抓一次，也會算次數。用完時會顯示「連不上 FinMind」，暫時沒有新聞，手機新查的股票也沒有 K 線（開著電腦代理則還有近兩個月）；即時報價不受影響。過一陣子再按「更新報價」即可。</p></section>
       <section><h3>報價與手機</h3>
         <ul>
           <li>即時報價：在「設定 → 行情代理」填入 Worker 網址和金鑰。</li>
@@ -1308,7 +1327,8 @@ async function apiOnce(path, base) {
 }
 async function refreshQuotes({ silent = false } = {}) {
   if (!silent) { histOff = 0; divMiss = 0; }   // 手動更新時重試收盤價與配息
-  if (view === "market") { if (!silent) mkt.at[mkt.sel] = mkt.hAt[mkt.sel] = 0; return loadMarket({ silent }); }
+  if (view === "market") { if (!silent) { mkt.at[mkt.sel] = mkt.hAt[mkt.sel] = 0; if (!isIndex(mkt.sel)) loadNews([mkt.sel], news.span[mkt.sel] || 3, { force: true }); } return loadMarket({ silent }); }
+  if (view === "news" && !silent) openNews(true);
   const codes = allCodes();
   if (!codes.length) { renderFeed(); ensureBackground(); return; }
   setBusy(true);
@@ -1474,19 +1494,21 @@ function notifStatusHtml() {
 function render(prevPrices) {
   renderTabs();
   if (view === "market") { renderMarket(); renderFeed(); return; }
+  if (view === "news") { renderNews(); renderFeed(); return; }
   const p = active();
   if (p.type === "strategy") renderStrategy(p, prevPrices); else renderLots(p, prevPrices);
   renderFeed();
 }
 function renderTabs() {
   const pf = view === "pf";
-  $("#tabs").innerHTML = `<button class="tab" role="tab" id="tab-market" aria-controls="wall" aria-selected="${!pf}" tabindex="${pf ? -1 : 0}" data-mkt>
-      <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>行情</button><span class="sep" aria-hidden="true"></span>`
+  $("#tabs").innerHTML = `<button class="tab" role="tab" id="tab-market" aria-controls="wall" aria-selected="${view === "market"}" tabindex="${view === "market" ? 0 : -1}" data-mkt>
+      <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>行情</button><button class="tab" role="tab" id="tab-news" aria-controls="wall" aria-selected="${view === "news"}" tabindex="${view === "news" ? 0 : -1}" data-news>
+      <svg class="i" aria-hidden="true"><use href="#i-list"/></svg>新聞</button><span class="sep" aria-hidden="true"></span>`
     + state.portfolios.map((p) => `<button class="tab" role="tab" id="tab-${esc(p.id)}" aria-controls="wall"
     aria-selected="${pf && p.id === state.activeId}" tabindex="${pf && p.id === state.activeId ? 0 : -1}" data-pid="${esc(p.id)}">${esc(p.name)}${p.type === "strategy" ? '<span class="kind">・月度</span>' : ""}</button>`).join("")
     + `<button class="tab add" type="button" id="addPf"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>新組合</button>`
     + (pf && state.portfolios.length > 1 ? `<button class="tab add" type="button" data-delpf="${esc(state.activeId)}" aria-label="刪除組合 ${esc(active().name)}"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>刪除此組合</button>` : "");
-  $("#wall").setAttribute("aria-labelledby", pf ? "tab-" + state.activeId : "tab-market");
+  $("#wall").setAttribute("aria-labelledby", pf ? "tab-" + state.activeId : "tab-" + view);
 }
 function renderFeed() {
   const mark = $("#feedMark"), text = $("#feedText");
@@ -1988,6 +2010,13 @@ document.addEventListener("click", (e) => {
     if (view !== "market") { view = "market"; history.replaceState(null, "", "#market"); render(); }
     loadMarket({ silent: true }); return;
   }
+  if (t.hasAttribute("data-news")) {
+    if (view !== "news") { view = "news"; history.replaceState(null, "", "#news"); render(); if (allCodes().length) refreshQuotes({ silent: true }); }
+    openNews(); return;
+  }
+  if (t.dataset.nscope) { news.scope = t.dataset.nscope; renderNews(); openNews(); $(`[data-nscope="${news.scope}"]`)?.focus(); return; }
+  if (t.hasAttribute("data-nall")) { news.all.add(mkt.sel); renderStockNews(); return; }
+  if (t.hasAttribute("data-nmore")) { const c = mkt.sel; news.span[c] = (news.span[c] || 3) + 3; news.all.add(c); loadNews([c], news.span[c]); return; }
   if (t.dataset.kp || t.dataset.kz || t.hasAttribute("data-klatest")) return kClick(t);
   if (t.dataset.mktopen) {
     view = "market"; history.replaceState(null, "", "#market");
@@ -2611,7 +2640,7 @@ const K_MA = [[5, "var(--amber)"], [20, "var(--s-bench)"], [60, "var(--mute)"]];
 const K_ZOOM = [30, 60, 120, 250], K_UNIT = { D: "日", W: "週", M: "月" };
 const kc = { p: "D", n: 60, off: 0, sel: null, code: null, bars: [], events: [] };
 const MKT_KEY = "tw-sim-mkt";   // 最近查詢與代號清單：與持股資料分開，不進匯出備份
-let view = location.hash === "#market" ? "market" : "pf";
+let view = { "#market": "market", "#news": "news" }[location.hash] || "pf";
 const mkt = { sel: "TAIEX", q: {}, daily: {}, at: {}, miss: {}, dErr: {}, hist: {}, hErr: {}, hAt: {}, qErr: null, busy: false, recent: [], names: null, namesAt: 0 };
 try {
   const m = JSON.parse(localStorage.getItem(MKT_KEY)) || {};
@@ -2660,7 +2689,9 @@ function mktSelect(code) {
 function lastMonthStart() { const [y, m] = todayStr().split("-").map(Number); return m > 1 ? `${y}-${String(m - 1).padStart(2, "0")}-01` : `${y - 1}-12-01`; }   // 與代理的範圍相同
 async function finmind(dataset, id, from) {
   const res = await fetch(`https://api.finmindtrade.com/api/v4/data?dataset=${dataset}&data_id=${encodeURIComponent(id)}&start_date=${from}`,
-    { signal: AbortSignal.timeout(15000), referrerPolicy: "no-referrer", credentials: "omit" });
+    { signal: AbortSignal.timeout(15000), referrerPolicy: "no-referrer", credentials: "omit" })
+    // 次數用完時的回應沒有跨網站許可，瀏覽器只會回報連線失敗（TypeError），分不出是不是斷網
+    .catch((e) => { throw e.name === "TypeError" && navigator.onLine ? new Error("連不上 FinMind，可能是每小時的免費次數用完了") : e; });
   const body = await res.json().catch(() => ({}));
   if (!res.ok || !Array.isArray(body.data)) throw new Error(res.status === 402 ? "FinMind 免費次數暫時用完，請稍後再試" : `FinMind 回應錯誤（${res.status}）`);
   return body.data;
@@ -2702,6 +2733,7 @@ async function loadMarket({ silent = false } = {}) {
   if (mkt.busy) { mkt.again = true; return; }   // 抓取中又換了一檔：結束後再跑一次
   mkt.busy = true; setBusy(true);
   const sel = mkt.sel;
+  if (!isIndex(sel)) loadNews([sel], news.span[sel] || 3);
   try {
     const codes = [...new Set([...MKT_FIXED, sel, ...mkt.recent])];
     try {
@@ -2850,7 +2882,7 @@ function drawK() {
   const bars = kc.bars, n = Math.min(kc.n, bars.length);
   kc.off = Math.max(0, Math.min(kc.off, bars.length - n));
   const start = bars.length - kc.off - n, vis = bars.slice(start, start + n);
-  const hasVol = vis.some((b) => finite(b.v)), H = W < 600 ? 330 : 420;
+  const hasVol = vis.some((b) => finite(b.v)), thin = W < 600, H = thin ? 346 : 436;
   let hi = -Infinity, lo = Infinity;
   for (const b of vis) { hi = Math.max(hi, b.h); lo = Math.min(lo, b.l); for (const [w] of K_MA) if (b["m" + w] != null) { hi = Math.max(hi, b["m" + w]); lo = Math.min(lo, b["m" + w]); } }
   // 買賣點放到對應的 K 棒；非交易日的紀錄放到下一個交易日
@@ -2867,12 +2899,19 @@ function drawK() {
   const lab = (v) => v.toLocaleString("zh-TW", { minimumFractionDigits: dp, maximumFractionDigits: dp });
   const last = bars[bars.length - 1], lastTxt = fmtPrice(last.c);
   const avgOut = avg == null ? 0 : avg > hi ? 1 : avg < lo ? -1 : 0, avgTxt = avg == null ? "" : (avgOut > 0 ? "↑" : avgOut < 0 ? "↓" : "") + fmtPrice(avg);
-  const R = Math.max(lab(hi).length, lastTxt.length, avgTxt.length + (avgOut ? 1 : 0)) * 7.9 + 12, T = shown(false) ? 30 : 8, xAxis = 22, volH = hasVol ? Math.round(H * 0.18) : 0;
+  const f = (v) => v.toFixed(1);
+  // 右側標籤：桌機「現價 90.45」一行，手機空間小改成上下兩行
+  const txtW = (t) => [...t].reduce((a, ch) => a + (ch > "\u2E7F" ? 13 : 8), 0), tagH = thin ? 32 : 18;
+  const R = Math.max(txtW(lab(hi)), ...[lastTxt, avgTxt].map((t) => txtW(t) + (t && !thin ? 32 : 0))) + 12, T = shown(false) ? 46 : 24,
+    used = [], tag = (yy, name, t, box, txt) => (used.push(yy), "") + `<rect class="${box}" x="${f(plotW + 0.5)}" y="${f(yy - tagH / 2)}" width="${f(R - 1)}" height="${tagH}"/>` + (thin
+      ? `<text class="${txt} k-sm" x="${plotW + 6}" y="${f(yy - 4)}">${name}</text><text class="${txt}" x="${plotW + 6}" y="${f(yy + 11)}">${t}</text>`
+      : `<text class="${txt}" x="${plotW + 6}" y="${f(yy + 4.5)}">${name} ${t}</text>`); const xAxis = 22, volH = hasVol ? Math.round(H * 0.18) : 0;
   const pB = H - xAxis - volH - (hasVol ? 26 : 0) - (shown(true) ? 24 : 0), vB = H - xAxis, plotW = W - R, bw = plotW / n;
-  const y = (v) => T + (hi - v) / (hi - lo) * (pB - T), x = (i) => (i + 0.5) * bw, f = (v) => v.toFixed(1);
+  const y = (v) => T + (hi - v) / (hi - lo) * (pB - T), x = (i) => (i + 0.5) * bw;
   kc.geo = { bw, n, start, plotW };
   let s = "";
-  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) s += `<line class="grid" x1="0" x2="${plotW}" y1="${f(y(v))}" y2="${f(y(v))}"/><text x="${plotW + 6}" y="${f(y(v) + 4)}">${lab(v)}</text>`;
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) s += `<line class="grid" x1="0" x2="${plotW}" y1="${f(y(v))}" y2="${f(y(v))}"/>`;
+  s += `<text x="4" y="15">${isIndex(kc.code) ? "指數（點）" : "股價（元）"}</text>`;
   // 時間軸：先放跨年，再補月份，彼此至少隔 46px
   const marks = [], put = (i, t) => { const px = i * bw; if (px > 14 && px < plotW - 20 && marks.every((m) => Math.abs(m.px - px) >= 46)) marks.push({ px, t }); };
   const cut = (len) => vis.map((b, i) => i).filter((i) => i && vis[i].to.slice(0, len) !== vis[i - 1].to.slice(0, len));
@@ -2882,7 +2921,7 @@ function drawK() {
   const vMax = Math.max(1, ...vis.map((b) => b.v || 0)), body = Math.max(1, Math.min(14, bw * 0.7));
   if (hasVol) {   // 成交量區：分隔線、名稱與最高量刻度
     const vT = vB - volH, vTxt = vMax >= 1e4 ? `${+(vMax / 1e4).toFixed(1)}萬` : fmtInt(vMax);
-    s += `<line class="k-sep" x1="0" x2="${W}" y1="${f(vT - 19)}" y2="${f(vT - 19)}"/><text x="4" y="${f(vT - 5)}">成交量（張）</text><text x="${plotW + 6}" y="${f(vT + 5)}">${vTxt}</text>`;
+    s += `<line class="k-sep" x1="0" x2="${W}" y1="${f(vT - 19)}" y2="${f(vT - 19)}"/><text x="4" y="${f(vT - 5)}">成交量（張）</text>` + (thin ? `<text class="k-sm" x="${plotW + 6}" y="${f(vT + 2)}">最高</text><text x="${plotW + 6}" y="${f(vT + 17)}">${vTxt}</text>` : `<text x="${plotW + 6}" y="${f(vT + 5)}">最高 ${vTxt}</text>`);
   }
   vis.forEach((b, i) => {
     const d = b.c - b.o || b.chg || 0, cls = d > 0 ? "ku" : d < 0 ? "kd" : "kf", top = y(Math.max(b.o, b.c)), h = Math.max(1, Math.abs(y(b.o) - y(b.c)));
@@ -2895,14 +2934,16 @@ function drawK() {
   }
   const lastIn = last.c >= lo && last.c <= hi;
   if (avg != null) {
-    const ay = avgOut > 0 ? T + 10 : avgOut < 0 ? pB - 10 : y(avg);
+    const ay = avgOut > 0 ? T + tagH / 2 : avgOut < 0 ? pB - tagH / 2 : y(avg), gap = tagH + 1;
     if (!avgOut) s += `<line class="k-avg" x1="0" x2="${plotW}" y1="${f(ay)}" y2="${f(ay)}"/><text class="k-lab" x="4" y="${f(ay < T + 16 ? ay + 14 : ay - 5)}">均價</text>`;
     let ty = ay;   // 右側標籤和現價標籤太近時錯開
-    if (lastIn && Math.abs(ty - y(last.c)) < 19) { const d = avg > last.c ? -1 : 1; ty = y(last.c) + d * 19; if (ty < 10 || ty > pB) ty = y(last.c) - d * 19; }
-    s += `<rect class="k-atag" x="${f(plotW + 0.5)}" y="${f(ty - 8.5)}" width="${f(R - 1)}" height="17"/><text class="k-lab" x="${plotW + 6}" y="${f(ty + 4)}">${avgTxt}</text>`;
+    if (lastIn && Math.abs(ty - y(last.c)) < gap) { const d = avg > last.c ? -1 : 1; ty = y(last.c) + d * gap; if (ty < tagH / 2 || ty > pB) ty = y(last.c) - d * gap; }
+    s += tag(ty, "均價", avgTxt, "k-atag", "k-lab");
   }
-  if (lastIn) s += `<line class="k-last" x1="0" x2="${plotW}" y1="${f(y(last.c))}" y2="${f(y(last.c))}"/>
-    <rect class="k-tag" x="${f(plotW)}" y="${f(y(last.c) - 9)}" width="${f(R)}" height="18"/><text class="k-tagt" x="${plotW + 6}" y="${f(y(last.c) + 4)}">${lastTxt}</text>`;
+  if (lastIn) s += `<line class="k-last" x1="0" x2="${plotW}" y1="${f(y(last.c))}" y2="${f(y(last.c))}"/>`
+    + tag(y(last.c), "現價", lastTxt, "k-tag", "k-tagt");
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step)   // 刻度數字：被現價或均價標籤蓋到的不寫
+    if (used.every((u) => Math.abs(u - y(v)) > tagH / 2 + 7)) s += `<text x="${plotW + 6}" y="${f(y(v) + 4)}">${lab(v)}</text>`;
   const lastLab = { true: -99, false: -99 };
   vis.forEach((b, i) => {
     for (const buy of [true, false]) {
@@ -3032,8 +3073,8 @@ function renderMarket() {
   }).join("");
 
   // K 線與近日行情表；K 線容器只建立一次，自動更新時不打斷拖曳
-  if (!$("#kWrap")) $("#mainList").innerHTML = `<div id="kWrap"></div><div id="mktDays"></div>`;
-  renderK(c);
+  if (!$("#kWrap")) $("#mainList").innerHTML = `<div id="kWrap"></div><div id="mktNews"></div><div id="mktDays"></div>`;
+  renderK(c); renderStockNews();
   const rows = withLive(d?.rows || [], mkt.q[c]);
   let html = "";
   if (rows.length) {
@@ -3074,6 +3115,115 @@ document.addEventListener("submit", (e) => {
   mktSelect(code);
 });
 
+/* ====================================================================
+ * 6d. 新聞：個股新聞與早報（FinMind，一次一檔一天；只取標題與連結）
+ * ==================================================================== */
+const NEWS_SKIP = /CMoney|Facebook|Threads|Instagram|YouTube|TikTok|PTT|Dcard|Mobile01|TradingView|BigGo|證券|投顧/i;   // 論壇、社群、券商與自動產生的文章
+const NEWS_SKIP_TITLE = /爆料同學會|成分股、配息|零股排行/;
+const NEWS_REPOST = /LINE TODAY|Yahoo|蕃新聞|PChome|MSN|HiNet/i;   // 轉載平台：同一則優先顯示原媒體
+const NEWS_SCOPE = { hold: "我的持股", model: "模型名單", recent: "最近查詢" };
+const NEWS_MAX = 30;
+const news = { day: {}, busy: new Set(), err: null, span: {}, all: new Set(), scope: null };
+const utcDay = (back = 0) => new Date(Date.now() - back * 86400e3).toISOString().slice(0, 10);   // 資料以世界標準時間分日
+function newsTitle(t) {
+  let s = String(t || "").replace(/\s+/g, " ").trim().replace(/\s+-\s*[^-]{1,24}$/, "").replace(/-\s?\S{1,6}$/, (m) => /^-\s/.test(m) ? "" : m);
+  const head = s.split(/[|｜]/)[0].trim();
+  return (head.length >= 8 ? head : s).slice(0, 160);
+}
+const newsPairs = (t) => { const k = t.normalize("NFKC").replace(/^(快訊\/?|【[^】]*】|《[^》]*》)/, "").replace(/[^\p{L}\p{N}]/gu, "").toLowerCase(); return new Set(Array.from({ length: Math.max(1, k.length - 1) }, (_, i) => k.slice(i, i + 2))); };
+/** 過濾論壇與券商文章，並把轉載的同一則新聞併成一則 */
+function cleanNews(raw) {
+  const out = [];
+  for (const x of raw) {
+    if (!/^https?:\/\//i.test(x.link || "") || NEWS_SKIP.test(x.source) || NEWS_SKIP_TITLE.test(x.title) || /\/forum\//.test(x.link)) continue;
+    const at = Date.parse(String(x.date).replace(" ", "T") + "Z"); if (!at) continue;
+    const title = newsTitle(x.title), pairs = newsPairs(title), src = /^udn$/i.test(x.source) ? "聯合新聞網" : String(x.source).slice(0, 20);
+    const same = out.find((o) => { let n = 0; for (const p of pairs) if (o.pairs.has(p)) n++; return 2 * n / (pairs.size + o.pairs.size) >= 0.6; });
+    if (!same) { out.push({ at, title, src, link: x.link, pairs, srcs: new Set([src]) }); continue; }
+    same.srcs.add(src);
+    if (NEWS_REPOST.test(same.src) && !NEWS_REPOST.test(src)) Object.assign(same, { title, src, link: x.link });
+    same.at = Math.min(same.at, at);
+  }
+  return out.sort((a, b) => b.at - a.at);
+}
+const newsOf = (code, days) => cleanNews(Array.from({ length: days }, (_, i) => news.day[`${code}|${utcDay(i)}`]?.raw || []).flat().sort((a, b) => a.date.localeCompare(b.date)));
+/** 缺的才抓：過去的日子抓一次就好，當天的 15 分鐘後才重抓 */
+async function loadNews(codes, days, { force = false } = {}) {
+  if (location.protocol === "file:") return;
+  const jobs = [];
+  for (const c of codes) for (let i = 0; i < days; i++) {
+    const day = utcDay(i), key = `${c}|${day}`, had = news.day[key];
+    const done = had && !had.fail && had.at > Date.parse(day) + 86400e3 + 900e3;
+    if (!news.busy.has(key) && !done && (!had || had.at < Date.now() - 900e3 || (force && (had.fail || !i)))) { jobs.push({ c, day, key }); news.busy.add(key); }
+  }
+  if (!jobs.length) return;
+  news.err = null; paintNews();
+  const next = async () => {
+    for (let j; (j = jobs.shift());) {
+      const failed = () => { news.day[j.key] = { at: Date.now(), raw: news.day[j.key]?.raw || [], fail: true }; };
+      try { if (news.err) failed(); else news.day[j.key] = { at: Date.now(), raw: await finmind("TaiwanStockNews", j.c, j.day) }; }   // 已經失敗就不再送出其餘的，避免白白消耗次數
+      catch (e) {
+        failed();
+        news.err = e.name === "TimeoutError" ? "連線逾時" : e.name === "TypeError" ? "無法連線" : e.message;
+      }
+      news.busy.delete(j.key); paintNews();
+    }
+  };
+  await Promise.all([next(), next(), next(), next()]);
+}
+function paintNews() { if (view === "news") renderNews(); else if (view === "market") renderStockNews(); }
+function newsItem(n) {
+  const d = new Date(n.at + 8 * 3600e3).toISOString(), when = `${d.slice(0, 10) === todayStr() ? "今天" : mmdd(d.slice(0, 10))} ${d.slice(11, 16)}`;
+  return `<li><a href="${esc(n.link)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a>
+    <small>${esc(n.src)}・<span class="num">${when}</span>${n.srcs.size > 1 ? `・另有 ${n.srcs.size - 1} 家報導` : ""}</small></li>`;
+}
+/** 行情頁：正在看的這一檔 */
+function renderStockNews() {
+  const el = $("#mktNews"), c = mkt.sel; if (!el) return;
+  if (isIndex(c) || mkt.miss[c]) { el.innerHTML = ""; return; }
+  const days = news.span[c] || 3, list = newsOf(c, days), busy = [...news.busy].some((k) => k.startsWith(c + "|"));
+  const show = news.all.has(c) ? list : list.slice(0, 5);
+  el.innerHTML = `<div class="sec-head"><h2>個股新聞</h2><span class="chip">${busy ? "讀取中…" : `最近 ${days} 天・${list.length} 則`}</span></div>
+    ${show.length ? `<ul class="news">${show.map(newsItem).join("")}</ul>` : busy ? "" : news.err ? "" : `<p class="chip">最近 ${days} 天沒有找到新聞。</p>`}
+    ${news.err && !busy ? note(`新聞暫時抓不到（${esc(news.err)}），按更新可再試一次。`) : ""}
+    <div class="news-more">${list.length > show.length ? `<button class="btn sm" type="button" data-nall>顯示全部 ${list.length} 則</button>` : ""}
+      ${days < 15 && !busy ? `<button class="btn sm" type="button" data-nmore>再往前 3 天</button>` : ""}</div>`;
+}
+/** 早報的股票清單：持股、模型最新一期、最近查詢 */
+function newsCodes(scope) {
+  const out = new Map(), add = (c, name) => { if (!out.has(c)) out.set(c, name || quotes[c]?.name || mktName(c)); };
+  for (const p of state.portfolios) {
+    if (scope === "hold" && p.type === "lots") for (const r of computeHoldings(p).rows) add(r.code, r.name);
+    if (scope === "model" && p.type === "strategy") for (const h of p.periods[p.periods.length - 1]?.holdings || []) add(h.code, h.name);
+  }
+  if (scope === "recent") for (const c of mkt.recent) add(c);
+  return out;
+}
+function newsScope() {
+  const has = Object.keys(NEWS_SCOPE).filter((s) => newsCodes(s).size);
+  return has.includes(news.scope) ? news.scope : has[0] || "hold";
+}
+function openNews(force = false) { loadNews([...newsCodes(newsScope()).keys()].slice(0, NEWS_MAX), 2, { force }); }
+function renderNews() {
+  setDock(refreshBtnHtml);
+  const scope = newsScope(), all = newsCodes(scope), codes = [...all.keys()].slice(0, NEWS_MAX), since = Date.now() - 86400e3;
+  const groups = codes.map((c) => ({ c, name: all.get(c), list: newsOf(c, 2).filter((n) => n.at >= since).sort((a, b) => b.srcs.size - a.srcs.size || b.at - a.at) }));
+  const hit = groups.filter((g) => g.list.length).sort((a, b) => b.list[0].srcs.size - a.list[0].srcs.size || b.list[0].at - a.list[0].at);
+  const quiet = groups.filter((g) => !g.list.length && ![0, 1].some((i) => news.day[`${g.c}|${utcDay(i)}`]?.fail)), left = news.busy.size;
+  $("#wall").innerHTML = `<h2 class="wall-cap">早報<span>近 24 小時</span></h2><div class="wall-body">
+      <div class="k-tools news-scope" role="group" aria-label="看哪些股票的新聞">${Object.entries(NEWS_SCOPE).map(([s, t]) => { const n = newsCodes(s).size; return `<button type="button" data-nscope="${s}" aria-pressed="${s === scope}" ${n ? "" : "disabled"}>${t}${n ? `（${n}）` : ""}</button>`; }).join("")}</div>
+      <p class="wall-sub">${!codes.length ? "還沒有可以看的股票。先在「實際持股」記錄買進，或到「行情」查一檔股票。" : left ? `讀取中，還剩 ${left} 筆…` : news.err && !hit.length ? "" : `${hit.length} 檔有新聞，每檔最多列 3 則，越多媒體報導的排越前面。`}${all.size > NEWS_MAX ? `只看前 ${NEWS_MAX} 檔。` : ""}</p>
+      ${news.err && !left ? note(`有些新聞抓不到（${esc(news.err)}），按更新可再試一次。`) : ""}</div>`;
+  $("#mainList").innerHTML = hit.map((g) => {
+    const q = quotes[g.c] || mkt.q[g.c], p = q && finite(q.price) && q.prevClose ? q.price / q.prevClose - 1 : null;
+    return `<section><div class="sec-head"><h2>${esc(g.name || g.c)}${g.name ? ` <small class="num">${esc(g.c)}</small>` : ""}${p != null ? ` <small class="num ${tone(p)}">${fmtPct(p)}</small>` : ""}</h2>
+      <button class="btn sm ghost" type="button" data-mktopen="${esc(g.c)}" aria-label="看 ${esc(g.name || g.c)} 的 K 線與更多新聞">看 K 線</button></div>
+      <ul class="news">${g.list.slice(0, 3).map(newsItem).join("")}</ul></section>`;
+  }).join("") + (quiet.length && !left ? `<p class="chip" style="margin-top:var(--s5)">沒有找到新聞：${quiet.map((g) => esc(g.name || g.c)).join("、")}</p>` : "");
+  $("#side").innerHTML = `<div class="sec-head" style="margin-top:0"><h2>新聞怎麼選的</h2></div>
+    <p class="chip">標題與連結來自 FinMind，點標題會開啟原媒體網站。論壇、社群和券商文章已排除，轉載的同一則會合併。篩選由程式自動完成，可能漏掉或誤併，內容以原文為準。</p>`;
+}
+
 /* ---- 啟動 ---- */
 state = load();
 quotes = { ...state.lastQuotes };
@@ -3082,6 +3232,7 @@ render();
 schedule();
 setupPwa();
 if (view === "market") loadMarket({ silent: true });
+if (view === "news") openNews();
 else if (allCodes().length) refreshQuotes({ silent: true }); else ensureBackground();
 </script>
 </body>
