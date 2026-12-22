@@ -524,7 +524,7 @@ fieldset.group legend{font-size:13px;font-weight:700;color:var(--mute);padding:0
     <p>報價來源：臺灣證券交易所基本市況報導（盤中約 5 秒延遲）、證交所與櫃買中心每日收盤行情及除權息資料；「行情」頁的 K 線歷史資料，新聞標題，以及連不到電腦代理時的每日行情，來自 FinMind。手續費以 0.1425% × 折數、無條件捨去，整股與零股各自套用最低手續費；證交稅股票 0.3%、現股當沖 0.15%、ETF 0.1%。賣出以先進先出（FIFO）沖銷計算已實現損益。</p>
     <p>配息以除息日前一天的持股計算、於除息日認列（實際入帳約晚一個月），扣匯費並在單筆 ≥ 20,000 元時扣二代健保 2.11%。上市「權息」事件交易所只公布合計值，需你確認現金部分。</p>
     <p>月度名單以等權百分比記帳：進場價＝進場日收盤、期末價＝下一期進場日收盤；含期間內的配息；成本依「新進買入＋上期出清」的權重計算，含滑價。最大回撤以每期期末淨值計算。試算僅供參考，不構成投資建議。</p>
-    <p>所有資料只存在這台裝置的瀏覽器（localStorage），換裝置請用匯出／匯入。</p>
+    <p>所有資料只存在這台裝置的瀏覽器，換裝置請用匯出／匯入。</p>
   </footer>
 </main>
 
@@ -645,7 +645,9 @@ fieldset.group legend{font-size:13px;font-weight:700;color:var(--mute);padding:0
           <li>這裡只有標題，點了會開啟原媒體網站。篩選由程式自動完成，可能漏掉或誤併。</li>
         </ul></section>
       <section><h3>K 線、新聞資料與次數限制</h3>
-        <p>歷史資料和新聞都來自免費的 FinMind，只會送出股票代號。官方上限是每小時 300 次。查一檔的 K 線和 3 天新聞約 4 到 8 次，早報每檔約 2 次；重新開啟網頁後要再抓一次，也會算次數。用完時會顯示「連不上 FinMind」，暫時沒有新聞，手機新查的股票也沒有 K 線（開著電腦代理則還有近兩個月）；即時報價不受影響。過一陣子再按「更新報價」即可。</p></section>
+        <p>歷史資料和新聞都來自免費的 FinMind，只會送出股票代號。官方上限是每小時 300 次。第一次查一檔的 K 線和 3 天新聞約 4 到 8 次，早報每檔約 2 次。</p>
+        <p>抓過的資料會存在這台裝置，下次只補新的部分，通常 1 到 3 次；手機和電腦各存各的。K 線保留最近更新的 60 檔，新聞保留約兩週。這份存檔不會放進備份，清掉也只是重抓一次。</p>
+        <p>次數用完時會顯示「連不上 FinMind」。查過的股票會先顯示存檔，並註明資料到哪一天；沒查過的暫時沒有新聞和 K 線（開著電腦代理則還有近兩個月）。即時報價不受影響，過一陣子再按「更新報價」即可。</p></section>
       <section><h3>報價與手機</h3>
         <ul>
           <li>即時報價：在「設定 → 行情代理」填入 Worker 網址和金鑰。</li>
@@ -2696,21 +2698,78 @@ async function finmind(dataset, id, from) {
   if (!res.ok || !Array.isArray(body.data)) throw new Error(res.status === 402 ? "FinMind 免費次數暫時用完，請稍後再試" : `FinMind 回應錯誤（${res.status}）`);
   return body.data;
 }
-/** K 線用的近五年日資料；只有出現價格斷層時才多查分割、除權、減資的官方參考價 */
-async function loadHist(code) {
-  const from = `${+todayStr().slice(0, 4) - 5}${todayStr().slice(4, 7)}-01`;
-  const d = await finmindDaily(code, from);
-  if (!d) return { rows: [], official: [] };
-  if (isIndex(code) || !priceGaps(d.rows).length) return { rows: d.rows, official: [] };
+/* 存檔（IndexedDB）：抓過的 K 線與新聞留在這台裝置，省下 FinMind 次數；無法使用時（例如私密瀏覽）照常運作，只是不存 */
+let cacheDb;
+function cacheOpen() {
+  return cacheDb ||= new Promise((ok) => {
+    try {
+      const q = indexedDB.open("tw-sim-cache", 1);
+      q.onupgradeneeded = () => q.result.createObjectStore("kv");
+      q.onsuccess = () => ok(q.result);
+      q.onerror = q.onblocked = () => ok(null);
+    } catch { ok(null); }
+  });
+}
+async function cacheDo(mode, run) {
+  const db = await cacheOpen(); if (!db) return undefined;
+  return new Promise((ok) => {
+    try {
+      const tx = db.transaction("kv", mode), q = run(tx.objectStore("kv"));
+      tx.oncomplete = () => ok(q?.result); tx.onerror = tx.onabort = () => ok(undefined);
+    } catch { ok(undefined); }
+  });
+}
+const cacheGet = (key) => cacheDo("readonly", (st) => st.get(key));
+const cachePut = (key, val) => cacheDo("readwrite", (st) => st.put(val, key));
+/** 清掉 16 天前的新聞，K 線只留最近更新的 60 檔 */
+async function cachePrune() {
+  const keys = await cacheDo("readonly", (st) => st.getAllKeys()) || [], old = utcDay(16), hist = [];
+  const drop = keys.filter((k) => k.startsWith("n|") && k.slice(-10) < old);
+  const hk = keys.filter((k) => k.startsWith("h|"));
+  if (hk.length > 60) { for (const k of hk) hist.push([k, (await cacheGet(k))?.at || 0]); drop.push(...hist.sort((a, b) => b[1] - a[1]).slice(60).map((x) => x[0])); }
+  if (drop.length) await cacheDo("readwrite", (st) => { drop.forEach((k) => st.delete(k)); });
+}
+const HIST_AGE = 3 * 3600e3;
+/** 近五年日資料：有存檔就只補新的日子；抓不到時沿用存檔 */
+async function getHist(code) {
+  if (!mkt.hist[code]) { const c = await cacheGet("h|" + code); if (c?.rows?.length && !mkt.hist[code]) mkt.hist[code] = c; }
+  const base = mkt.hist[code];
+  if (base && base.at > Date.now() - (mkt.hAt[code] === 0 ? 600e3 : HIST_AGE)) return base;   // 0＝手動更新
+  if (mkt.hAt[code] > Date.now() - 600e3) { if (base) return base; throw new Error(mkt.hErr[code] || "請稍後再試"); }
+  mkt.hAt[code] = Date.now();
+  try {
+    const h = mkt.hist[code] = await loadHist(code, base);
+    delete mkt.hErr[code];
+    if (h.rows.length) cachePut("h|" + code, h);
+    return h;
+  } catch (e) {
+    mkt.hErr[code] = e.name === "TimeoutError" ? "連線逾時" : e.name === "TypeError" ? "無法連線" : e.message;
+    if (base) return base;
+    throw e;
+  }
+}
+/** 只有出現新的價格斷層時才多查分割、除權、減資的官方參考價 */
+async function loadHist(code, base) {
+  const from = `${+todayStr().slice(0, 4) - 5}${todayStr().slice(4, 7)}-01`, last = base?.rows[base.rows.length - 1];
+  let rows = null;
+  if (last) {   // 從存檔的最後一天接著抓；那一天的收盤對不上就整份重抓
+    const d = await finmindDaily(code, last.date);
+    if (d && d.rows[0].date === last.date && d.rows[0].close === last.close) rows = [...base.rows, ...d.rows.slice(1)].filter((r) => r.date >= from);
+  }
+  const at = Date.now();
+  rows ||= (await finmindDaily(code, from))?.rows || [];
+  const gaps = isIndex(code) ? [] : priceGaps(rows);
+  if (!gaps.length) return { at, rows, official: [], gaps };
+  if (base?.gaps && gaps.every((g) => base.gaps.includes(g))) return { at, rows, official: base.official, gaps };
   const [split, div, cut] = await Promise.all(["TaiwanStockSplitPrice", "TaiwanStockDividendResult", "TaiwanStockCapitalReductionReferencePrice"].map((t) => finmind(t, code, from)));
   const official = [
     ...split.map((x) => ({ date: x.date, before: x.before_price, after: x.after_price })),
     ...div.map((x) => ({ date: x.date, before: x.before_price, after: x.reference_price, minor: Math.abs(x.reference_price / x.before_price - 1) <= 0.11, cash: !String(x.stock_or_cache_dividend).includes("權") })),
     ...cut.map((x) => ({ date: x.date, before: x.ClosingPriceonTheLastTradingDay, after: x.PostReductionReferencePrice })),
   ].filter((e) => DATE_RE.test(e.date) && e.before > 0 && e.after > 0);
-  return { rows: d.rows, official };
+  return { at, rows, official, gaps };
 }
-async function finmindDaily(code, from = lastMonthStart()) {
+async function finmindDaily(code, from) {
   const data = await finmind("TaiwanStockPrice", code === "TPEX" ? "TPEx" : code, from);
   const px = (v) => finite(v) && v > 0 ? v : null;
   const rows = data.filter((r) => DATE_RE.test(r.date) && px(r.close)).map((r) => ({ date: r.date, open: px(r.open), high: px(r.max), low: px(r.min), close: r.close,
@@ -2727,7 +2786,8 @@ async function fetchDaily(code) {
     try { return await api("/api/daily?code=" + encodeURIComponent(code)); }
     catch (e) { if (e.status === 404) return null; }
   }
-  return finmindDaily(code);
+  const h = await getHist(code), from = lastMonthStart();   // 和 K 線共用同一份資料
+  return h.rows.length ? { code, name: "", market: isIndex(code) ? "指數" : "", rows: h.rows.filter((r) => r.date >= from), src: "FinMind" } : null;
 }
 async function loadMarket({ silent = false } = {}) {
   if (mkt.busy) { mkt.again = true; return; }   // 抓取中又換了一檔：結束後再跑一次
@@ -2753,12 +2813,11 @@ async function loadMarket({ silent = false } = {}) {
       mkt.at[c] = Date.now();
       if (view === "market") renderMarket();
     }
-    // K 線用的近五年日資料：一檔抓一次，失敗 10 分鐘後再試
-    if (location.protocol !== "file:" && !mkt.hist[sel] && !mkt.miss[sel] && !(mkt.hAt[sel] > Date.now() - 600000)) {
-      try { mkt.hist[sel] = await loadHist(sel); delete mkt.hErr[sel]; }
-      catch { mkt.hErr[sel] = true; }
-      mkt.hAt[sel] = Date.now();
-      if (view === "market") renderMarket();
+    // K 線用的近五年日資料
+    if (location.protocol !== "file:" && !mkt.miss[sel]) {
+      const was = [mkt.hist[sel], mkt.hErr[sel]];
+      await getHist(sel).catch(() => {});
+      if (view === "market" && (mkt.hist[sel] !== was[0] || mkt.hErr[sel] !== was[1])) renderMarket();
     }
     // 代號清單（輸入名稱搜尋用），一週更新一次
     if (location.protocol !== "file:" && !histDown() && !(mkt.namesAt > Date.now() - 7 * 86400e3)) {
@@ -2970,7 +3029,7 @@ function drawK() {
   const ev = kc.events.filter((q) => q.date > vis[0].from).map(({ date, g }) => { const k = g < 1 ? 1 / g : g, whole = Number.isInteger(+k.toFixed(6)); return `${day(date)} ${whole ? (g < 1 ? `每 1 股變 ${Math.round(k)} 股` : `每 ${Math.round(k)} 股併為 1 股`) : "股本調整"}，之前的價量已換算`; });
   const h = mkt.hist[kc.code];
   const seen = (list) => list.filter((q) => q > vis[0].from && q <= vis[n - 1].to);
-  $("#kNote").textContent = [...ev, tr.moved ? "你在這之前的買賣紀錄也換算成目前的股數，持股頁仍是原始數字" : "", seen(kc.cash).length ? `${seen(kc.cash).map(day).join("、")} 大額除息，缺口屬正常` : "", h && seen(kc.unknown).length ? `${seen(kc.unknown).map(day).join("、")} 價格有斷層但查不到原因，未換算` : "", !h && mkt.hErr[kc.code] ? "較早的資料暫時抓不到，只顯示近兩個月" : !h ? "較早的資料讀取中…" : "", isIndex(kc.code) ? "" : "除息日出現缺口是正常的，圖上沒有把配息加回來"].filter(Boolean).join("；");
+  $("#kNote").textContent = [...ev, tr.moved ? "你在這之前的買賣紀錄也換算成目前的股數，持股頁仍是原始數字" : "", seen(kc.cash).length ? `${seen(kc.cash).map(day).join("、")} 大額除息，缺口屬正常` : "", h && seen(kc.unknown).length ? `${seen(kc.unknown).map(day).join("、")} 價格有斷層但查不到原因，未換算` : "", h && mkt.hErr[kc.code] ? `更新失敗（${mkt.hErr[kc.code]}），先顯示存到 ${day(h.rows[h.rows.length - 1]?.date || "")} 的資料` : "", !h && mkt.hErr[kc.code] ? "較早的資料暫時抓不到，只顯示近兩個月" : !h ? "較早的資料讀取中…" : "", isIndex(kc.code) ? "" : "除息日出現缺口是正常的，圖上沒有把配息加回來"].filter(Boolean).join("；");
   document.querySelectorAll("[data-kp]").forEach((t) => t.setAttribute("aria-pressed", t.dataset.kp === kc.p));
   $("[data-klatest]").hidden = !kc.off;
   $("#kN").textContent = `${n} 根`;
@@ -3131,11 +3190,12 @@ function newsTitle(t) {
   return (head.length >= 8 ? head : s).slice(0, 160);
 }
 const newsPairs = (t) => { const k = t.normalize("NFKC").replace(/^(快訊\/?|【[^】]*】|《[^》]*》)/, "").replace(/[^\p{L}\p{N}]/gu, "").toLowerCase(); return new Set(Array.from({ length: Math.max(1, k.length - 1) }, (_, i) => k.slice(i, i + 2))); };
+const newsOk = (x) => /^https?:\/\//i.test(x.link || "") && !NEWS_SKIP.test(x.source) && !NEWS_SKIP_TITLE.test(x.title) && !/\/forum\//.test(x.link);
 /** 過濾論壇與券商文章，並把轉載的同一則新聞併成一則 */
 function cleanNews(raw) {
   const out = [];
   for (const x of raw) {
-    if (!/^https?:\/\//i.test(x.link || "") || NEWS_SKIP.test(x.source) || NEWS_SKIP_TITLE.test(x.title) || /\/forum\//.test(x.link)) continue;
+    if (!newsOk(x)) continue;
     const at = Date.parse(String(x.date).replace(" ", "T") + "Z"); if (!at) continue;
     const title = newsTitle(x.title), pairs = newsPairs(title), src = /^udn$/i.test(x.source) ? "聯合新聞網" : String(x.source).slice(0, 20);
     const same = out.find((o) => { let n = 0; for (const p of pairs) if (o.pairs.has(p)) n++; return 2 * n / (pairs.size + o.pairs.size) >= 0.6; });
@@ -3150,6 +3210,12 @@ const newsOf = (code, days) => cleanNews(Array.from({ length: days }, (_, i) => 
 /** 缺的才抓：過去的日子抓一次就好，當天的 15 分鐘後才重抓 */
 async function loadNews(codes, days, { force = false } = {}) {
   if (location.protocol === "file:") return;
+  const keys = codes.flatMap((c) => Array.from({ length: days }, (_, i) => `${c}|${utcDay(i)}`)).filter((k) => !news.day[k] && !news.busy.has(k));
+  if (keys.length) {   // 先用存檔
+    const got = await Promise.all(keys.map((k) => cacheGet("n|" + k)));
+    got.forEach((v, i) => { if (Array.isArray(v?.raw)) news.day[keys[i]] ||= v; });
+    if (got.some(Boolean)) paintNews();
+  }
   const jobs = [];
   for (const c of codes) for (let i = 0; i < days; i++) {
     const day = utcDay(i), key = `${c}|${day}`, had = news.day[key];
@@ -3161,7 +3227,10 @@ async function loadNews(codes, days, { force = false } = {}) {
   const next = async () => {
     for (let j; (j = jobs.shift());) {
       const failed = () => { news.day[j.key] = { at: Date.now(), raw: news.day[j.key]?.raw || [], fail: true }; };
-      try { if (news.err) failed(); else news.day[j.key] = { at: Date.now(), raw: await finmind("TaiwanStockNews", j.c, j.day) }; }   // 已經失敗就不再送出其餘的，避免白白消耗次數
+      try { if (news.err) failed(); else {
+        const raw = (await finmind("TaiwanStockNews", j.c, j.day)).filter(newsOk).map(({ date, source, title, link }) => ({ date, source, title, link }));
+        cachePut("n|" + j.key, news.day[j.key] = { at: Date.now(), raw });
+      } }   // 已經失敗就不再送出其餘的，避免白白消耗次數
       catch (e) {
         failed();
         news.err = e.name === "TimeoutError" ? "連線逾時" : e.name === "TypeError" ? "無法連線" : e.message;
@@ -3234,6 +3303,7 @@ setupPwa();
 if (view === "market") loadMarket({ silent: true });
 if (view === "news") openNews();
 else if (allCodes().length) refreshQuotes({ silent: true }); else ensureBackground();
+setTimeout(cachePrune, 8000);
 </script>
 </body>
 </html>
