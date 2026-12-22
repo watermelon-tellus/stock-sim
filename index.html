@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#070B14" id="themeColor">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; connect-src 'self' https://*.workers.dev http://127.0.0.1:8765; img-src 'self' data:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; connect-src 'self' https://*.workers.dev http://127.0.0.1:8765 https://api.finmindtrade.com; img-src 'self' data:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="台股與 ETF 持倉損益、配息與模型月度名單的紙上模擬">
 <link rel="manifest" href="manifest.webmanifest">
@@ -479,7 +479,7 @@ fieldset.group legend{font-size:13px;font-weight:700;color:var(--mute);padding:0
     </div>
     <p id="pwaNote" hidden></p>
     <p>新聞與研究：<a href="https://m.cnyes.com/news/cat/headline" target="_blank" rel="noopener noreferrer">鉅亨網頭條</a>・<a href="https://goodinfo.tw/tw/index.asp" target="_blank" rel="noopener noreferrer">Goodinfo</a>・<a href="https://www.moneydj.com/" target="_blank" rel="noopener noreferrer">MoneyDJ</a></p>
-    <p>報價來源：臺灣證券交易所基本市況報導（盤中約 5 秒延遲）、證交所與櫃買中心每日收盤行情及除權息資料。手續費以 0.1425% × 折數、無條件捨去，整股與零股各自套用最低手續費；證交稅股票 0.3%、現股當沖 0.15%、ETF 0.1%。賣出以先進先出（FIFO）沖銷計算已實現損益。</p>
+    <p>報價來源：臺灣證券交易所基本市況報導（盤中約 5 秒延遲）、證交所與櫃買中心每日收盤行情及除權息資料；連不到電腦代理時，「行情」頁的每日行情改用 FinMind。手續費以 0.1425% × 折數、無條件捨去，整股與零股各自套用最低手續費；證交稅股票 0.3%、現股當沖 0.15%、ETF 0.1%。賣出以先進先出（FIFO）沖銷計算已實現損益。</p>
     <p>配息以除息日前一天的持股計算、於除息日認列（實際入帳約晚一個月），扣匯費並在單筆 ≥ 20,000 元時扣二代健保 2.11%。上市「權息」事件交易所只公布合計值，需你確認現金部分。</p>
     <p>月度名單以等權百分比記帳：進場價＝進場日收盤、期末價＝下一期進場日收盤；含期間內的配息；成本依「新進買入＋上期出清」的權重計算，含滑價。最大回撤以每期期末淨值計算。試算僅供參考，不構成投資建議。</p>
     <p>所有資料只存在這台裝置的瀏覽器（localStorage），換裝置請用匯出／匯入。</p>
@@ -583,7 +583,7 @@ fieldset.group legend{font-size:13px;font-weight:700;color:var(--mute);padding:0
       <section><h3>模型月度名單</h3>
         <p>按「＋ 新組合」選「模型月度名單」，每月按「匯入本月名單」貼上或選 CSV。紙上模擬期、停止條件等參數在「設定 → 投資計畫」填寫。</p></section>
       <section><h3>行情查詢</h3>
-        <p>點分頁列最左邊的「行情」，預設顯示加權指數、櫃買指數、0050 和台積電。在搜尋框輸入代號或公司名稱（例如 2330、台積電）就能查其他股票，會看到即時價、開高低、成交量、近兩個月收盤走勢和最近 10 個交易日的行情。查過的會留在右側「最近查詢」。近日行情和名稱搜尋需要電腦執行 <code>python stock-proxy.py</code>；只有 Worker 時只能用代號查即時價。</p></section>
+        <p>點分頁列最左邊的「行情」，預設顯示加權指數、櫃買指數、0050 和台積電。在搜尋框輸入代號或公司名稱（例如 2330、台積電）就能查其他股票，會看到即時價、開高低、成交量、近兩個月收盤走勢和最近 10 個交易日的行情。查過的會留在右側「最近查詢」。近日行情優先向電腦上的 <code>python stock-proxy.py</code> 要證交所資料；連不到時（例如手機）自動改用免費的 FinMind，只會送出股票代號。名稱搜尋需要電腦代理，手機請輸入代號。</p></section>
       <section><h3>報價與手機</h3>
         <ul>
           <li>即時報價：在「設定 → 行情代理」填入 Worker 網址和金鑰。</li>
@@ -1229,7 +1229,8 @@ function allCodes() {
   return [...s];
 }
 /** 行情代理：未設定網址＝同一網站（本機 stock-proxy.py）；設定後走 Cloudflare Worker */
-const isLocalHost = () => ["127.0.0.1", "localhost", "[::1]"].includes(location.hostname);
+const isLocalHost = () => ["127.0.0.1", "localhost", "[::1]"].includes(location.hostname)
+  || (location.protocol === "http:" && /^(10|192\.168|172\.(1[6-9]|2\d|3[01]))\.[\d.]+$/.test(location.hostname));   // stock-proxy.py --lan：手機用電腦的區網 IP 開啟
 const noApi = () => !state.settings.apiBase && (location.protocol === "file:" || !isLocalHost());
 /** 證交所會擋雲端 IP 的歷史資料（收盤價、配息）：一律向這台電腦的 stock-proxy.py 拿，
  *  在 GitHub Pages 開啟時也直接連 127.0.0.1；即時報價走 Worker，在本機時 Worker 失敗再退回本機代理 */
@@ -2558,7 +2559,7 @@ const MKT_FIXED = ["TAIEX", "TPEX", "0050", "2330"];
 const MKT_NAME = { TAIEX: "加權指數", TPEX: "櫃買指數", "0050": "元大台灣50", "2330": "台積電" };
 const MKT_KEY = "tw-sim-mkt";   // 最近查詢與代號清單：與持股資料分開，不進匯出備份
 let view = location.hash === "#market" ? "market" : "pf";
-const mkt = { sel: "TAIEX", q: {}, daily: {}, at: {}, miss: {}, qErr: null, busy: false, recent: [], names: null, namesAt: 0 };
+const mkt = { sel: "TAIEX", q: {}, daily: {}, at: {}, miss: {}, dErr: {}, qErr: null, busy: false, recent: [], names: null, namesAt: 0 };
 try {
   const m = JSON.parse(localStorage.getItem(MKT_KEY)) || {};
   if (Array.isArray(m.recent)) mkt.recent = m.recent.filter((c) => CODE_RE.test(c)).slice(0, 6);
@@ -2600,6 +2601,30 @@ function mktSelect(code) {
   if (!MKT_FIXED.includes(code)) mkt.recent = [code, ...mkt.recent.filter((c) => c !== code)].slice(0, 6);
   saveMkt(); renderMarket(); loadMarket({ silent: true });
 }
+/** 每日行情備援：連不到電腦代理時（例如手機）由瀏覽器直接問 FinMind，只送出股票代號 */
+async function finmindDaily(code) {
+  const [y, m] = todayStr().split("-").map(Number);
+  const from = m > 1 ? `${y}-${String(m - 1).padStart(2, "0")}-01` : `${y - 1}-12-01`;   // 上個月 1 日起，與代理相同
+  const id = code === "TPEX" ? "TPEx" : code;
+  const res = await fetch(`https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockPrice&data_id=${encodeURIComponent(id)}&start_date=${from}`,
+    { signal: AbortSignal.timeout(15000), referrerPolicy: "no-referrer", credentials: "omit" });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok || !Array.isArray(body.data)) throw new Error(res.status === 402 ? "FinMind 免費次數暫時用完，請稍後再試" : `FinMind 回應錯誤（${res.status}）`);
+  const px = (v) => finite(v) && v > 0 ? v : null;
+  const rows = body.data.filter((r) => DATE_RE.test(r.date) && px(r.close)).map((r) => ({ date: r.date, open: px(r.open), high: px(r.max), low: px(r.min), close: r.close,
+    change: finite(r.spread) ? r.spread : null, volume: isIndex(code) || !finite(r.Trading_Volume) ? null : r.Trading_Volume / 1000 }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  return rows.length ? { code, name: "", market: isIndex(code) ? "指數" : "", rows, src: "FinMind" } : null;
+}
+const isPhone = /Android|iPhone|iPad/.test(navigator.userAgent);
+/** 先問電腦代理（證交所原始資料），連不到或交易所失敗時改用 FinMind；查無此檔回傳 null */
+async function fetchDaily(code) {
+  if (!histDown() && (isLocalHost() || !isPhone)) {   // 手機開 Pages 版時本機不會有代理，直接用備援
+    try { return await api("/api/daily?code=" + encodeURIComponent(code)); }
+    catch (e) { if (e.status === 404) return null; }
+  }
+  return finmindDaily(code);
+}
 async function loadMarket({ silent = false } = {}) {
   if (mkt.busy) { mkt.again = true; return; }   // 抓取中又換了一檔：結束後再跑一次
   mkt.busy = true; setBusy(true);
@@ -2612,11 +2637,15 @@ async function loadMarket({ silent = false } = {}) {
       mkt.qErr = null;
     } catch (e) { mkt.qErr = e; if (!silent && e.message !== "file") toast("即時報價更新失敗：" + (e.name === "AbortError" ? "連線逾時" : e.message)); }
     if (view === "market") renderMarket();
-    // 近兩個月每日行情：只抓正在看的這一檔，10 分鐘內不重抓
-    if (location.protocol !== "file:" && !histDown() && !(mkt.at[sel] > Date.now() - 600000)) {
-      try { mkt.daily[sel] = await api("/api/daily?code=" + encodeURIComponent(sel)); delete mkt.miss[sel]; }
-      catch (e) { if (e.status === 404) mkt.miss[sel] = true; else if (!silent && !e.local) toast("近日行情抓取失敗：" + e.message); }
-      mkt.at[sel] = Date.now();
+    // 近兩個月每日行情：正在看的這一檔，以及沒有即時報價的固定指標（用最近收盤代替）；10 分鐘內不重抓
+    for (const c of new Set([sel, ...MKT_FIXED.filter((x) => !mkt.q[x])])) {
+      if (location.protocol === "file:" || mkt.at[c] > Date.now() - 600000) continue;
+      try {
+        const d = await fetchDaily(c);
+        if (d) { mkt.daily[c] = d; delete mkt.miss[c]; } else mkt.miss[c] = true;
+        delete mkt.dErr[c];
+      } catch (e) { mkt.dErr[c] = e.name === "TimeoutError" ? "連線逾時" : e.name === "TypeError" ? "無法連線" : e.message; }
+      mkt.at[c] = Date.now();
       if (view === "market") renderMarket();
     }
     // 代號清單（輸入名稱搜尋用），一週更新一次
@@ -2674,8 +2703,8 @@ function renderMarket() {
       </dl>
       <p class="wall-sub" style="margin-top:var(--s3)">昨收 ${fmtPrice(now.prev)}${now.live ? "・即時報價約延遲 5 秒" : ""}</p>`;
   } else if (mkt.miss[c] && !mkt.q[c]) body += note(`查無 ${esc(c)} 的行情，請確認代號。`, true);
-  else body += `<p class="wall-sub">讀取中…</p>`;
-  if (!d && histDown()) body += note(`近日行情需要電腦抓取。${histHint()}。`);
+  else if (!mkt.dErr[c]) body += `<p class="wall-sub">讀取中…</p>`;
+  if (!d && mkt.dErr[c]) body += note(`近日行情暫時抓不到（${esc(mkt.dErr[c])}），按更新可再試一次。`);
   else if (!now && mkt.qErr?.message === "file") body += note(proxyHint() + "。");
   $("#mktBody").innerHTML = body;
   $("#mktStrip").innerHTML = MKT_FIXED.map((code) => {   // 窄螢幕：側欄在最下面，指標改放搜尋框下方
@@ -2727,7 +2756,7 @@ function renderMarket() {
     <ul class="mkt-list">${MKT_FIXED.map(item).join("")}</ul>
     ${mkt.recent.length ? `<div class="sec-head"><h2>最近查詢</h2><button class="btn sm ghost" type="button" data-mktclear>清除</button></div>
     <ul class="mkt-list">${mkt.recent.map(item).join("")}</ul>` : ""}
-    <p class="chip">漲為紅、跌為綠。即時報價約延遲 5 秒；每日行情來自證交所與櫃買中心，收盤後約 14:30 更新當日資料。</p>`;
+    <p class="chip">漲為紅、跌為綠。即時報價約延遲 5 秒；每日行情來自${d?.src ? "FinMind（目前連不到電腦代理）" : "證交所與櫃買中心"}，當日資料在收盤後更新。</p>`;
 }
 document.addEventListener("submit", (e) => {
   if (e.target.id !== "mktForm") return;
