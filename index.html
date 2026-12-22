@@ -228,6 +228,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 /* 行情與新聞頁：內容直接放在底色上，不再包一層框 */
 .plain .wall{border:0;background:none;overflow:visible}
 .plain .wall-body{padding:0}
+#mktBody{padding:var(--s3) var(--s4) var(--s4);border:1px solid var(--line);border-radius:var(--r);background:var(--board)}
+#mktWarn .notice{margin:0 0 var(--s3)}
+@media (max-width:719px){.star .k-wide{display:none}}
+.mkt-home #mktWarn .notice{margin:var(--s3) 0 0}
 .wall-body{padding:var(--s3) var(--s4) var(--s4)}
 .wall-sub{margin:0;font-size:12px;color:var(--mute)}
 .big{display:flex;align-items:center;gap:var(--s3);margin:var(--s2) 0 var(--s4);font-family:var(--num);font-weight:700;
@@ -683,7 +687,7 @@ fieldset.group legend{font-size:13px;font-weight:700;color:var(--mute);padding:0
         <p>點「行情」，固定顯示加權指數、櫃買指數、0050 和台積電。要看其他股票，在搜尋框輸入代號或公司名稱；查過的會留在「最近查詢」。名稱搜尋需要電腦代理，手機請輸入代號。</p></section>
       <section><h3>自選股</h3>
         <ul>
-          <li><b>加入</b>：查一檔股票，按名稱右邊的「加入自選」，再按一次就移除。清單空的時候，也可以按「加入我的持股」一次加完。最多 30 檔。</li>
+          <li><b>加入</b>：查一檔股票，按名稱右邊的「加入自選」（手機是「☆ 自選」），再按一次就移除。清單空的時候，也可以按「加入我的持股」一次加完。最多 30 檔。</li>
           <li><b>看個股</b>：手機打開「行情」先看到清單，點一檔進個股頁，按名稱左邊的「‹」或手機的返回鍵回來。電腦的清單在右邊。</li>
           <li><b>排序</b>：可依漲幅、跌幅或自己的順序。按「編輯」可以上移、下移和移除。</li>
           <li><b>異動</b>：漲跌 5% 以上、到停利或停損價、七天內除息的股票會列在最上面，沒有就不顯示。停利停損和除息只有持股才有資料。</li>
@@ -1383,7 +1387,7 @@ async function api(path) {
 async function apiOnce(path, base) {
   if (!base && (location.protocol === "file:" || !isLocalHost())) throw new Error("file");
   const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), 90000);
+  const t = setTimeout(() => ctrl.abort(), isHistory(path) ? 90000 : 15000);
   const headers = { Accept: "application/json" };
   if (base && base === state.settings.apiBase && state.settings.apiKey) headers["X-Access-Key"] = state.settings.apiKey;   // 金鑰只送給 Worker
   try {
@@ -2730,10 +2734,12 @@ const mktName = (c) => mkt.q[c]?.name || mkt.daily[c]?.name || mkt.names?.[c]?.[
 const isIndex = (c) => c === "TAIEX" || c === "TPEX";
 /** 現價、漲跌：盤中用即時報價，沒有報價時用最近一天收盤 */
 function mktNow(c) {
-  const q = mkt.q[c] || (state.watch.includes(c) ? state.lastQuotes[c] : null), rows = mkt.daily[c]?.rows || [], last = rows[rows.length - 1];
+  const rows = mkt.daily[c]?.rows || [], last = rows[rows.length - 1], old = state.watch.includes(c) ? state.lastQuotes[c] : null;
+  const q = mkt.q[c] || (old && !(last && last.date.replace(/-/g, "") >= old.date) ? old : null);   // 沒有即時報價時，上次報價與最近收盤取較新的
   if (q && finite(q.price)) {
     const prev = finite(q.prevClose) ? q.prevClose : null;
-    return { price: q.price, chg: prev ? q.price - prev : null, prev, open: q.open, high: q.high, low: q.low, vol: q.volume,
+    return { price: q.price, chg: prev ? q.price - prev : null, prev, open: q.open, high: q.high, low: q.low,
+      vol: finite(q.volume) ? q.volume : last && last.date.replace(/-/g, "") === q.date ? last.volume : null,   // 舊版 Worker 沒有成交量，用同一天的日資料補
       when: q.date ? `${+q.date.slice(4, 6)}/${+q.date.slice(6, 8)} ${q.time.slice(0, 5)}` : "", live: true };
   }
   if (last) {
@@ -2864,24 +2870,26 @@ async function finmind(dataset, id, from) {
 }
 /* 存檔（IndexedDB）：抓過的 K 線與新聞留在這台裝置，省下 FinMind 次數；無法使用時（例如私密瀏覽）照常運作，只是不存 */
 let cacheDb;
+/** iOS 的 IndexedDB 偶爾不回應：等 1.5 秒就當作沒有存檔，不能擋住行情 */
+const orGiveUp = (p) => Promise.race([p, new Promise((ok) => setTimeout(ok, 1500))]);
 function cacheOpen() {
-  return cacheDb ||= new Promise((ok) => {
+  return cacheDb ||= orGiveUp(new Promise((ok) => {
     try {
       const q = indexedDB.open("tw-sim-cache", 1);
       q.onupgradeneeded = () => q.result.createObjectStore("kv");
-      q.onsuccess = () => ok(q.result);
+      q.onsuccess = () => { q.result.onclose = () => { cacheDb = null; }; ok(q.result); };
       q.onerror = q.onblocked = () => ok(null);
     } catch { ok(null); }
-  });
+  }));
 }
 async function cacheDo(mode, run) {
   const db = await cacheOpen(); if (!db) return undefined;
-  return new Promise((ok) => {
+  return orGiveUp(new Promise((ok) => {
     try {
       const tx = db.transaction("kv", mode), q = run(tx.objectStore("kv"));
       tx.oncomplete = () => ok(q?.result); tx.onerror = tx.onabort = () => ok(undefined);
-    } catch { ok(undefined); }
-  });
+    } catch { cacheDb = null; ok(undefined); }   // 連線被系統收回：下次重新開啟
+  }));
 }
 const cacheGet = (key) => cacheDo("readonly", (st) => st.get(key));
 const cachePut = (key, val) => cacheDo("readwrite", (st) => st.put(val, key));
@@ -2895,7 +2903,9 @@ async function cachePrune() {
 }
 const HIST_AGE = 3 * 3600e3;
 /** 近五年日資料：有存檔就只補新的日子；抓不到時沿用存檔 */
-async function getHist(code) {
+const histBusy = {};
+function getHist(code) { return histBusy[code] ||= readHist(code).finally(() => { delete histBusy[code]; }); }
+async function readHist(code) {
   if (!mkt.hist[code]) { const c = await cacheGet("h|" + code); if (c?.rows?.length && !mkt.hist[code]) mkt.hist[code] = c; }
   const base = mkt.hist[code];
   if (base && base.at > Date.now() - (mkt.hAt[code] === 0 ? 600e3 : HIST_AGE)) return base;   // 0＝手動更新
@@ -2959,7 +2969,17 @@ async function loadMarket({ silent = false } = {}) {
   const sel = mkt.sel, only = listOnly();   // only：只看清單，不抓個股資料
   if (!only && !isIndex(sel)) loadNews([sel], news.span[sel] || 3);
   loadSparks();
-  try {
+  const daily = async (c) => {   // 每日行情；10 分鐘內不重抓
+    if (location.protocol === "file:" || mkt.at[c] > Date.now() - 600000) return;
+    try {
+      const d = await fetchDaily(c);
+      if (d) { mkt.daily[c] = d; delete mkt.miss[c]; } else mkt.miss[c] = true;
+      delete mkt.dErr[c];
+    } catch (e) { mkt.dErr[c] = e.name === "TimeoutError" || e.name === "AbortError" ? "連線逾時" : e.name === "TypeError" ? "無法連線" : e.message; }
+    mkt.at[c] = Date.now();
+    if (view === "market") renderMarket();
+  };
+  const loadQuotes = async () => {
     const codes = [...new Set([...MKT_FIXED, sel, ...mkt.recent, ...state.watch])], chunks = [];
     for (let i = 0; i < codes.length; i += 40) chunks.push(codes.slice(i, i + 40));   // 代理一次最多 40 檔
     try {
@@ -2970,23 +2990,19 @@ async function loadMarket({ silent = false } = {}) {
       renderFeed();
     } catch (e) { mkt.qErr = e; if (!silent && e.message !== "file") toast("即時報價更新失敗：" + (e.name === "AbortError" ? "連線逾時" : e.message)); }
     if (view === "market") renderMarket();
-    // 近兩個月每日行情：正在看的這一檔，以及沒有即時報價的固定指標（用最近收盤代替）；10 分鐘內不重抓
-    for (const c of new Set([...(only ? [] : [sel]), ...MKT_FIXED.filter((x) => !mkt.q[x])])) {
-      if (location.protocol === "file:" || mkt.at[c] > Date.now() - 600000) continue;
-      try {
-        const d = await fetchDaily(c);
-        if (d) { mkt.daily[c] = d; delete mkt.miss[c]; } else mkt.miss[c] = true;
-        delete mkt.dErr[c];
-      } catch (e) { mkt.dErr[c] = e.name === "TimeoutError" ? "連線逾時" : e.name === "TypeError" ? "無法連線" : e.message; }
-      mkt.at[c] = Date.now();
-      if (view === "market") renderMarket();
-    }
-    // K 線用的近五年日資料
-    if (!only && location.protocol !== "file:" && !mkt.miss[sel]) {
-      const was = [mkt.hist[sel], mkt.hErr[sel]];
-      await getHist(sel).catch(() => {});
-      if (view === "market" && (mkt.hist[sel] !== was[0] || mkt.hErr[sel] !== was[1])) renderMarket();
-    }
+    // 沒有即時報價的指標、自選股、最近查詢，改用最近收盤
+    for (const c of codes) if (c !== sel && !mkt.q[c]) await daily(c);
+    if (only && !mkt.q[sel]) await daily(sel);
+  };
+  const loadStock = async () => {   // 個股的每日行情與近五年 K 線，不等報價
+    await daily(sel);
+    if (location.protocol === "file:" || mkt.miss[sel]) return;
+    const was = [mkt.hist[sel], mkt.hErr[sel]];
+    await getHist(sel).catch(() => {});
+    if (view === "market" && (mkt.hist[sel] !== was[0] || mkt.hErr[sel] !== was[1])) renderMarket();
+  };
+  try {
+    await Promise.all([loadQuotes(), only ? null : loadStock()]);
     // 代號清單（輸入名稱搜尋用），一週更新一次
     if (location.protocol !== "file:" && !histDown() && !(mkt.namesAt > Date.now() - 7 * 86400e3)) {
       try { const r = await api("/api/names"); mkt.names = r.names; mkt.namesAt = Date.now(); saveMkt(); fillNames(); } catch { /* 沒有清單仍可用代號查 */ }
@@ -3277,6 +3293,7 @@ function drawMarket() {
           <button class="btn primary" type="submit"><svg class="i"><use href="#i-search"/></svg>查詢</button>
         </form>
         <div class="mkt-strip" id="mktStrip" role="group" aria-label="大盤與指標"></div>
+        <div id="mktWarn"></div>
         <div id="mktBody"></div>
       </div>`;
     fillNames();
@@ -3284,7 +3301,7 @@ function drawMarket() {
   const pct = now && finite(now.chg) && now.prev ? now.chg / now.prev : null;
   const fmtVol = (v) => finite(v) ? fmtInt(v) : "—";
   const amp = now && now.prev && finite(now.high) && finite(now.low) ? (now.high - now.low) / now.prev : null;
-  let body = `<p class="mkt-name"><button class="btn icon ghost mkt-back" type="button" data-mkthome aria-label="回自選股清單"><svg class="i"><use href="#i-chev" transform="rotate(180 9 9)"/></svg></button><b>${esc(name || c)}</b>${isIndex(c) ? "" : `<span class="num">${esc(c)}</span>`}<span>${esc(market)}</span>${now && !isIndex(c) ? `<button class="btn sm star" type="button" data-star="${esc(c)}" aria-pressed="${state.watch.includes(c)}"><svg class="i"><use href="#i-star"/></svg>${state.watch.includes(c) ? "已加自選" : "加入自選"}</button>` : ""}</p>`;
+  let body = `<p class="mkt-name"><button class="btn icon ghost mkt-back" type="button" data-mkthome aria-label="回自選股清單"><svg class="i"><use href="#i-chev" transform="rotate(180 9 9)"/></svg></button><b>${esc(name || c)}</b>${isIndex(c) ? "" : `<span class="num">${esc(c)}</span>`}<span>${esc(market)}</span>${now && !isIndex(c) ? `<button class="btn sm star" type="button" data-star="${esc(c)}" aria-label="自選股" aria-pressed="${state.watch.includes(c)}"><svg class="i"><use href="#i-star"/></svg><span><span class="k-wide">${state.watch.includes(c) ? "已加" : "加入"}</span>自選</span></button>` : ""}</p>`;
   if (now) {
     body += `<div class="big ${tone(now.chg)}">${tri(now.chg)}<span>${fmtPrice(now.price)}</span>
         <span class="cur chg">${finite(now.chg) ? `${now.chg > 0 ? "+" : now.chg < 0 ? "−" : ""}${fmtPrice(Math.abs(now.chg))}　${fmtPct(pct)}` : ""}</span></div>
@@ -3298,8 +3315,9 @@ function drawMarket() {
   } else if (mkt.miss[c] && !mkt.q[c]) body += note(`查無 ${esc(c)} 的行情，請確認代號。`, true);
   else if (!mkt.dErr[c]) body += `<p class="wall-sub">讀取中…</p>`;
   if (!d && mkt.dErr[c]) body += note(`近日行情暫時抓不到（${esc(mkt.dErr[c])}），按更新可再試一次。`);
-  else if (!now && mkt.qErr?.message === "file") body += note(proxyHint() + "。");
   $("#mktBody").innerHTML = body;
+  const qe = mkt.qErr;
+  $("#mktWarn").innerHTML = !qe ? "" : note(`${qe.message === "file" ? "這台裝置還沒設定即時報價" : `即時報價連不上（${esc(qe.name === "AbortError" ? "連線逾時" : qe.name === "TypeError" ? "無法連線" : qe.message)}）`}，先顯示最近收盤或上次報價。請檢查「設定 → 行情代理」的網址和金鑰。`, true);
   $("#mktStrip").innerHTML = MKT_FIXED.map((code) => {   // 窄螢幕：側欄在最下面，指標改放搜尋框下方
     const n = mktNow(code), p = n && finite(n.chg) && n.prev ? n.chg / n.prev : null;
     return `<button type="button" data-mktsel="${esc(code)}" aria-pressed="${code === c && !listOnly()}"><span>${esc({ TAIEX: "加權指數", TPEX: "櫃買指數" }[code] || code)}</span><b class="num ${tone(p)}">${fmtPct(p)}</b></button>`;
