@@ -24,6 +24,7 @@ import json
 import re
 import socket
 import ssl
+import sys
 import threading
 import time
 import urllib.error
@@ -89,15 +90,22 @@ def fetch_json(url: str) -> object:
                 time.sleep(wait)
             _last_hit[0] = time.time()
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
-    for attempt in range(2):  # 交易所偶爾回傳空白或 HTML（瞬間限流），稍等重試一次
-        with urllib.request.urlopen(req, timeout=10, context=SSL_CTX) as resp:
-            body = resp.read(8_000_000).decode("utf-8", "replace")
+    live = "mis.twse" in url
+    tries = 2 if live else 3
+    for attempt in range(1, tries + 1):
         try:
-            return json.loads(body)
-        except json.JSONDecodeError:
-            if attempt:
+            with urllib.request.urlopen(req, timeout=10, context=SSL_CTX) as resp:
+                return json.loads(resp.read(8_000_000).decode("utf-8", "replace"))
+        except urllib.error.HTTPError:  # 交易所明確拒絕（如 403）：不重試
+            raise
+        except json.JSONDecodeError:  # 偶爾回傳空白或 HTML（瞬間限流）
+            if attempt == tries:
                 raise urllib.error.URLError("交易所回應不是 JSON")
-            time.sleep(0.8)
+        except (urllib.error.URLError, TimeoutError, ConnectionError):
+            # 證交所偶爾有單次連線卡住，重試通常立刻成功；即時報價下一輪就會更新，不重試
+            if live or attempt == tries:
+                raise
+        time.sleep(0.8 if live else MIN_GAP)
 
 
 def num(text) -> float | None:
@@ -462,14 +470,17 @@ class Handler(BaseHTTPRequestHandler):
 
     def send_json(self, status: int, payload: object):
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("X-Content-Type-Options", "nosniff")
-        self._cors_headers()
-        self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self._cors_headers()
+            self.end_headers()
+            self.wfile.write(body)
+        except ConnectionError:  # 網頁已重新整理或關閉，沒有人在等這份回應
+            self.close_connection = True
 
     def do_GET(self):
         parsed = urllib.parse.urlsplit(self.path)
@@ -536,11 +547,17 @@ class Handler(BaseHTTPRequestHandler):
                 self.wfile.write(body)
                 return
             self.send_json(404, {"error": "not found"})
-        except (urllib.error.URLError, TimeoutError, socket.timeout) as exc:
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as exc:
             self.send_json(502, {"error": f"交易所連線失敗：{exc.__class__.__name__}"})
         except Exception as exc:  # 不把堆疊資訊回傳給瀏覽器
             print("error:", repr(exc), flush=True)
             self.send_json(500, {"error": "代理內部錯誤"})
+
+
+class Server(ThreadingHTTPServer):
+    def handle_error(self, request, client_address):
+        if not isinstance(sys.exc_info()[1], ConnectionError):  # 瀏覽器自己斷線是正常情況，不印錯誤
+            super().handle_error(request, client_address)
 
 
 def lan_ip() -> str:
@@ -558,7 +575,7 @@ def main():
     ap.add_argument("--lan", action="store_true", help="監聽 0.0.0.0，讓區網內的手機連線")
     args = ap.parse_args()
     host = "0.0.0.0" if args.lan else "127.0.0.1"
-    httpd = ThreadingHTTPServer((host, args.port), Handler)
+    httpd = Server((host, args.port), Handler)
     print(f"開啟：http://127.0.0.1:{args.port}/")
     if args.lan:
         print(f"手機（同一 Wi-Fi）：http://{lan_ip()}:{args.port}/")
