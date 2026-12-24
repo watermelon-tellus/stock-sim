@@ -692,7 +692,7 @@ fieldset.group legend{font-size:13px;font-weight:700;color:var(--mute);padding:0
       <section><h3>模型月度名單</h3>
         <p>按「＋ 新組合」選「模型月度名單」，每月按「匯入本月名單」貼上或選 CSV。紙上模擬期、停止條件等參數在「設定 → 投資計畫」填寫。</p></section>
       <section><h3>行情查詢</h3>
-        <p>點「行情」，固定顯示加權指數、櫃買指數、0050 和台積電。要看其他股票，在搜尋框輸入代號或公司名稱；查過的會留在「最近查詢」。可以只打名稱的一部分，從建議清單挑選；股票清單每週自動下載一次，約 0.6 MB。</p></section>
+        <p>點「行情」，固定顯示加權指數、櫃買指數、0050 和台積電。要看其他股票，在搜尋框輸入代號或公司名稱；查過的會留在「最近查詢」。可以只打名稱的一部分，從建議清單挑選。手機的名稱搜尋預設關閉，可在「設定」勾選「手機用名稱搜尋股票」，每週會下載一次清單，約 0.6 MB。</p></section>
       <section><h3>自選股</h3>
         <ul>
           <li><b>加入</b>：查一檔股票，按名稱右邊的「加入自選」（手機是「☆ 自選」），再按一次就移除。清單空的時候，也可以按「加入我的持股」一次加完。最多 30 檔。</li>
@@ -915,7 +915,8 @@ fieldset.group legend{font-size:13px;font-weight:700;color:var(--mute);padding:0
           <span class="hint">與 Worker 的 ACCESS_KEY 相同；只存在這台裝置，不會寫進匯出的備份</span></div>
         <button class="btn sm" type="button" id="apiTest">測試連線</button>
         <p class="chip" id="apiTestOut" aria-live="polite" style="margin:0"></p></fieldset>
-      <label class="check"><input type="checkbox" id="sAuto">盤中自動更新報價（每 15 秒，分頁隱藏時暫停）</label>
+      <label class="check"><input type="checkbox" id="sAuto">盤中自動更新報價（每 15 秒；分頁隱藏時只檢查停利停損）</label>
+      <label class="check" id="sNameRow"><input type="checkbox" id="sName">手機用名稱搜尋股票（每週下載一次清單，約 0.6 MB）</label>
       <div class="field"><span class="lab" id="pfLab">投資組合（名稱；月度策略可設模擬資金與滑價）</span>
         <ul class="pf-list" id="pfList" aria-labelledby="pfLab"></ul></div>
       <p class="err" id="setErr" role="alert"></p>
@@ -2694,7 +2695,7 @@ function openSettings() {
   $("#sDisc").value = s.discount; $("#sMin").value = s.minFee; $("#sMinOdd").value = s.minFeeOdd;
   $("#sTaxS").value = +(s.taxStock * 100).toFixed(3); $("#sTaxE").value = +(s.taxEtf * 100).toFixed(3); $("#sTaxD").value = +(s.taxDay * 100).toFixed(3);
   $("#sDivOn").checked = s.divOn; $("#sDivFee").value = s.divFee; $("#sNhi").checked = s.nhi;
-  $("#sAuto").checked = s.autoRefresh; $("#setErr").textContent = "";
+  $("#sAuto").checked = s.autoRefresh; $("#sName").checked = mkt.nameOn; $("#sNameRow").hidden = !isPhone; $("#setErr").textContent = "";
   $("#sApi").value = s.apiBase; $("#sKey").value = s.apiKey; $("#apiTestOut").textContent = "";
   document.querySelectorAll("[data-plan]").forEach((el) => (el.value = s.plan[el.dataset.plan] ?? ""));
   $("#pfList").innerHTML = state.portfolios.map((p) => `<li data-id="${esc(p.id)}">
@@ -2755,6 +2756,7 @@ $("#setForm").addEventListener("submit", (e) => {
     if (cap) p.capital = +cap.value; if (slip) p.slip = +slip.value / 100;
   });
   save(); applyTheme(); $("#setDlg").close(); render(); toast("設定已儲存");
+  if (isPhone && $("#sName").checked !== mkt.nameOn) setNameOn(!mkt.nameOn);
   if (apiChanged) { proxyOk = null; closeMiss = {}; state.divFetched = {}; save(); refreshQuotes(); }
   else if (divWasOff && state.settings.divOn) ensureDividends(true);
 });
@@ -2830,7 +2832,8 @@ const WATCH_MAX = 30, W_SORT = { my: "自訂", up: "漲幅", down: "跌幅" }, M
 const mqWide = matchMedia("(min-width:1200px)");   // 寬螢幕清單與個股並排；較窄時分成清單頁與個股頁
 const MKT_KEY = "tw-sim-mkt";   // 最近查詢與代號清單：與持股資料分開，不進匯出備份
 let view = { "#market": "market", "#news": "news" }[location.hash] || "pf";
-const mkt = { sel: "TAIEX", q: {}, daily: {}, at: {}, miss: {}, dErr: {}, hist: {}, hErr: {}, hAt: {}, qErr: null, busy: false, recent: [], names: null, namesAt: 0,
+const mkt = { sel: "TAIEX", q: {}, daily: {}, at: {}, miss: {}, dErr: {}, hist: {}, hErr: {}, hAt: {}, qErr: null, busy: false, recent: [], names: null, namesAt: 0, nameOn: false,   // nameOn：手機的名稱搜尋開關，各裝置分開記
+ 
   home: !history.state?.stock, homeY: 0, wsort: "my", wedit: false, spark: {} };
 /** 目前只顯示清單（窄螢幕的行情首頁），不必抓個股的 K 線與新聞 */
 const listOnly = () => mkt.home && !mqWide.matches;
@@ -2838,13 +2841,14 @@ try {
   const m = JSON.parse(localStorage.getItem(MKT_KEY)) || {};
   if (Array.isArray(m.recent)) mkt.recent = m.recent.filter((c) => CODE_RE.test(c)).slice(0, 6);
   if (m.names && typeof m.names === "object" && Object.keys(m.names).length < 5000) { mkt.names = m.names; mkt.namesAt = +m.namesAt || 0; }
+  mkt.nameOn = m.nameOn === true;
   if (CODE_RE.test(m.sel)) mkt.sel = m.sel;
   if (W_SORT[m.wsort]) mkt.wsort = m.wsort;
   if (K_UNIT[m.kp]) kc.p = m.kp;
   if (K_ZOOM.includes(m.kn)) kc.n = m.kn;
 } catch { /* 沒有或損壞就用預設 */ }
 function saveMkt() {
-  try { localStorage.setItem(MKT_KEY, JSON.stringify({ sel: mkt.sel, recent: mkt.recent, names: mkt.names, namesAt: mkt.namesAt, kp: kc.p, kn: kc.n, wsort: mkt.wsort })); } catch { /* 空間不足時只是不記住 */ }
+  try { localStorage.setItem(MKT_KEY, JSON.stringify({ sel: mkt.sel, recent: mkt.recent, names: mkt.names, namesAt: mkt.namesAt, nameOn: mkt.nameOn, kp: kc.p, kn: kc.n, wsort: mkt.wsort })); } catch { /* 空間不足時只是不記住 */ }
 }
 const mktName = (c) => mkt.q[c]?.name || mkt.daily[c]?.name || mkt.names?.[c]?.[0] || MKT_NAME[c] || state.lastQuotes[c]?.name || "";
 const isIndex = (c) => c === "TAIEX" || c === "TPEX";
@@ -2871,7 +2875,7 @@ function resolveQuery(text) {
   if (/^(櫃買|OTC|TPEX)/i.test(t)) return "TPEX";
   const m = up.match(/^([0-9A-Z]{4,6})(\s|$)/);
   if (m) return m[1];
-  const list = Object.entries(mkt.names || {});
+  const list = Object.entries(canName() && mkt.names || {});
   const hit = list.find(([, [n]]) => n === t) || list.find(([, [n]]) => n.startsWith(t)) || list.find(([, [n]]) => n.includes(t));
   return hit ? hit[0] : null;
 }
@@ -3081,8 +3085,16 @@ async function fetchDaily(code) {
 }
 /** 代號清單（輸入名稱搜尋用），一週更新一次；連不到電腦代理時用 FinMind（約 0.6 MB） */
 let namesJob = null, namesMiss = 0;
+const canName = () => !isPhone || mkt.nameOn;
+const askText = () => (canName() ? "代號或名稱，例如 2330、台積電" : "股票代號，例如 2330");
+function setNameOn(on) {
+  mkt.nameOn = on; saveMkt();
+  if ($("#mktQ")) $("#mktQ").placeholder = askText();
+  fillNames();
+  return on ? loadNames(true) : null;
+}
 function loadNames(force) {
-  if (location.protocol === "file:" || mkt.namesAt > Date.now() - 7 * 86400e3 || (!force && namesMiss > Date.now() - 600000)) return Promise.resolve();
+  if (!canName() || location.protocol === "file:" || mkt.namesAt > Date.now() - 7 * 86400e3 || (!force && namesMiss > Date.now() - 600000)) return Promise.resolve();
   return namesJob ||= (async () => {
     try {
       let names = null;
@@ -3396,7 +3408,7 @@ document.addEventListener("keydown", (e) => {
 function fillNames() {
   const dl = $("#mktNames"), t = ($("#mktQ")?.value || "").trim().toUpperCase().replace(/臺/g, "台");
   if (!dl) return;
-  if (!t || !mkt.names) { dl.innerHTML = ""; return; }
+  if (!t || !mkt.names || !canName()) { dl.innerHTML = ""; return; }
   const hits = [];
   for (const [c, [n]] of Object.entries(mkt.names)) {
     if (c.startsWith(t) || n.toUpperCase().includes(t)) hits.push([c, n]);
@@ -3421,7 +3433,7 @@ function drawMarket() {
       <div class="wall-body">
         <form class="mkt-search" id="mktForm" role="search" autocomplete="off">
           <label class="sr" for="mktQ">輸入代號或公司名稱</label>
-          <input id="mktQ" list="mktNames" placeholder="代號或名稱，例如 2330、台積電" enterkeyhint="search" spellcheck="false">
+          <input id="mktQ" list="mktNames" placeholder="${askText()}" enterkeyhint="search" spellcheck="false">
           <button class="btn primary" type="submit"><svg class="i"><use href="#i-search"/></svg>查詢</button>
         </form>
         <div class="mkt-strip" id="mktStrip" role="group" aria-label="大盤與指標"></div>
@@ -3497,7 +3509,11 @@ document.addEventListener("submit", async (e) => {
   e.preventDefault();
   const inp = $("#mktQ"), text = inp.value;
   let code = resolveQuery(text);
-  if (!code && text.trim() && !mkt.names) { toast("第一次用名稱搜尋，正在下載股票清單…"); await loadNames(true); code = resolveQuery(text); }
+  if (!code && text.trim() && !canName()) {
+    if (!confirm("手機的名稱搜尋目前是關閉的，請改輸入股票代號。\n\n要現在開啟嗎？會下載約 0.6 MB 的股票清單，之後每週更新一次；可到「設定」關閉。")) return inp.focus();
+    setNameOn(true); code = resolveQuery(text);
+  }
+  if (!code && text.trim() && !mkt.names) { toast("正在下載股票清單…"); await loadNames(true); code = resolveQuery(text); }
   if (!code) return toast(!text.trim() ? "請輸入代號或公司名稱" : mkt.names ? `找不到「${text.trim()}」，請改輸入代號` : "股票清單下載失敗，請直接輸入代號");
   inp.value = ""; inp.blur();
   openStock(code);
