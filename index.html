@@ -100,6 +100,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 .feed{display:inline-flex;align-items:center;gap:var(--s2);font-size:13px;color:var(--mute);background:none;border:0;cursor:pointer;
   min-height:44px;padding:0 var(--s2);border-radius:var(--r);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
 .feed:hover{color:var(--bone)}
+.feed svg.i{width:18px;height:18px;flex:none}
+.feed #feedText{overflow:hidden;text-overflow:ellipsis}
+.feed[aria-busy="true"] svg.i{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 /* 報價狀態以形狀區分：即時=實心、延遲/收盤=虛線、手動=空心 */
 .mark{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
 .mark.live{background:var(--down);box-shadow:0 0 0 3px var(--live-halo)}
@@ -238,12 +242,16 @@ button,input,select,textarea{font:inherit;color:inherit}
 .mkt-home #mktWarn .notice{margin:var(--s3) 0 0}
 .wall-body{padding:var(--s3) var(--s4) var(--s4)}
 .wall-sub{margin:0;font-size:12px;color:var(--mute)}
-.big{display:flex;align-items:center;gap:var(--s3);margin:var(--s2) 0 var(--s4);font-family:var(--num);font-weight:700;
-  font-size:clamp(40px,11vw,72px);line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.big{display:flex;align-items:center;gap:var(--s1) var(--s3);flex-wrap:wrap;margin:var(--s1) 0 var(--s3);font-family:var(--num);font-weight:700;
+  font-size:clamp(34px,9.5vw,64px);line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .big svg{width:.5em;height:.5em;fill:currentColor;stroke:none}
-.big .cur{font-size:.32em;font-weight:500;color:var(--mute);letter-spacing:0;align-self:flex-end;margin-bottom:.35em}
+.big .cur{font-size:.46em;font-weight:600;letter-spacing:0;align-self:flex-end;margin-bottom:.15em}
 .facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s3) var(--s4);margin:0}
 .facts div{min-width:0}
+.facts.six{grid-template-columns:repeat(3,minmax(0,1fr));gap:0 var(--s3);border-top:1px solid var(--line-3)}
+.facts.six>div{padding:var(--s2) 0}
+.facts.six>div:nth-child(n+4){border-top:1px solid var(--line)}
+@media (max-width:719px){.facts.six dd{font-size:15px}}
 .facts dt{font-size:12px;color:var(--mute)}
 .facts .grow{margin-top:2px;font:12px var(--num);color:var(--dim);white-space:nowrap}
 .facts dd{margin:2px 0 0;font:600 17px var(--num);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -292,6 +300,12 @@ button,input,select,textarea{font:inherit;color:inherit}
 .sec-head{display:flex;align-items:center;gap:var(--s2);margin:var(--s6) 0 var(--s3);flex-wrap:wrap}
 .sec-head h2{margin:0;font-size:16px;font-weight:700;margin-right:auto}
 .sort-select{min-height:40px;background:var(--panel);border:1px solid var(--line-2);border-radius:var(--r);padding:0 var(--s2)}
+.hold tr[data-row]{cursor:pointer}
+.hold tr[data-row]:hover{background:var(--hover)}
+.sym .lnk{all:unset;display:flex;align-items:center;gap:var(--s2);min-width:0;min-height:36px;cursor:pointer}
+.sym .lnk:hover .nm{color:var(--bone)}
+.sym .lnk:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.sym svg.bell{width:14px;height:14px;color:var(--mute);flex:none}
 table.hold{width:100%;border-collapse:collapse;font-size:15px}
 .hold th{font-weight:600;font-size:13px;color:var(--mute);border-bottom:1px solid var(--line-3);text-align:right;padding:0;white-space:nowrap}
 .hold th:first-child{text-align:left}
@@ -341,7 +355,7 @@ tr.lots td{padding:0;background:var(--sunk);text-align:left;white-space:normal}
 .lot .l2{grid-column:1/2;font-size:13px;color:var(--mute)}
 .lot .acts{grid-row:1/3;grid-column:2;display:flex;gap:var(--s1);align-items:center}
 .lot.removed .l1,.lot.removed .l2{text-decoration:line-through;color:var(--dim)}
-.links{display:flex;gap:var(--s2) var(--s3);flex-wrap:wrap;align-items:center;padding:0 var(--s3) var(--s3) var(--s7);font-size:13px}
+.links{display:flex;gap:var(--s2) var(--s3);flex-wrap:wrap;align-items:center;padding:var(--s3) var(--s3) var(--s2) var(--s7);font-size:13px}
 .swap{display:grid;gap:var(--s2);margin:var(--s3) 0 0;font-size:14px}
 .swap div{display:flex;gap:var(--s2);flex-wrap:wrap;align-items:baseline}
 .swap dt{font-weight:700;min-width:3em;color:var(--mute)}
@@ -396,10 +410,45 @@ table.log{width:100%;border-collapse:collapse;font-size:14px}
 .divs button{all:unset;cursor:pointer;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 .divs button:focus-visible{outline:2px solid var(--focus)}
 
-footer{margin:var(--s7) 0 var(--s5);font-size:13px;color:var(--mute)}
-footer .row{display:flex;gap:var(--s2);flex-wrap:wrap;margin-bottom:var(--s4)}
-footer summary{display:inline-block;min-height:44px;line-height:44px;cursor:pointer;color:var(--mute)}
-footer p{margin:0 0 var(--s2);max-width:72ch}
+/* ---------- 設定頁 ---------- */
+#setView{max-width:680px;padding:var(--s4) 0 var(--s6)}
+#setView h2{margin:var(--s6) 0 var(--s2);font-size:16px;font-weight:700}
+.set-tip{margin:0 0 var(--s3);font-size:13px;color:var(--mute);max-width:60ch}
+.set-item,.set-row{border-bottom:1px solid var(--line)}
+#setView h2+.set-item,#setView h2+.set-row{border-top:1px solid var(--line)}
+.set-item summary,.set-row{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:var(--s3);width:100%;min-height:56px;padding:var(--s2) var(--s1);cursor:pointer}
+.set-item summary::-webkit-details-marker{display:none}
+.set-item summary:hover,.set-row:hover{background:var(--hover)}
+.set-item summary:focus-visible,.set-row:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.set-item summary>span,.set-row>span{flex:none;font-weight:600}
+.set-row>span{flex:1;min-width:0}
+.set-item summary small{flex:1;min-width:0;text-align:right;font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.set-item summary>small:empty,.set-item summary>span:only-of-type+svg{margin-left:auto}
+.set-row small{display:block;font-size:12px;font-weight:400;color:var(--mute)}
+.set-row input{width:22px;height:22px;accent-color:var(--amber);flex:none;margin:0 var(--s1)}
+.set-item svg.i,.set-row svg.i{width:18px;height:18px;color:var(--mute);flex:none;transition:transform .2s var(--ease)}
+.set-item[open]>summary svg.i{transform:rotate(90deg)}
+.set-body{display:grid;gap:var(--s3);padding:var(--s2) var(--s1) var(--s5)}
+.set-body>.btn{justify-self:start}
+.set-body.src{gap:0;font-size:13px;color:var(--mute)}
+.set-body.src p{margin:0 0 var(--s2);max-width:72ch}
+.set-acts{display:flex;gap:var(--s2)}
+.set-acts .btn{flex:1}
+@media (min-width:720px){.set-acts .btn{flex:none}}
+
+/* ---------- 組合內容切換：窄螢幕一次看一塊，寬螢幕全部並排 ---------- */
+.panes{display:none}
+@media (max-width:1199px){
+  .panes:not(:empty){position:sticky;top:57px;z-index:10;display:flex;margin:var(--s4) 0 0;background:var(--ink);border-bottom:1px solid var(--line-3)}
+  .panes button{all:unset;box-sizing:border-box;flex:1;min-height:46px;display:flex;align-items:center;justify-content:center;gap:4px;font-weight:600;font-size:15px;color:var(--mute);cursor:pointer;box-shadow:inset 0 -2px transparent}
+  .panes button[aria-pressed="true"]{color:var(--bone);box-shadow:inset 0 -2px var(--bone)}
+  .panes button:focus-visible{outline:2px solid var(--focus);outline-offset:-3px}
+  body[data-show="hold"] .pn:not(.p-hold),body[data-show="mid"] .pn:not(.p-mid),body[data-show="more"] .pn:not(.p-more){display:none}
+  .pn>.sec-head:first-child{margin-top:var(--s4)}
+  .p-hold>.sec-head:first-child>h2.dup,.p-mid>.sec-head:first-child>h2.dup{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .p-hold>.sec-head:first-child{justify-content:flex-end}
+}
+@media (min-width:1200px){.only-narrow{display:none}}
 
 /* ---------- 主要頁面導覽：手機在底部，較寬時在頂列 ---------- */
 .nav{display:flex;margin-right:auto}
@@ -425,8 +474,13 @@ dialog form{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
 .dlg-head{display:flex;align-items:center;gap:var(--s2);padding:var(--s3) var(--s3) var(--s3) var(--s4);border-bottom:1px solid var(--line)}
 .dlg-head h2{margin:0;margin-right:auto;font-size:17px}
 .dlg-body{padding:var(--s4);display:grid;gap:var(--s4);overflow:auto;position:relative}   /* 讓隱藏的無障礙標籤留在內容區，不撐出對話框下方的空白 */
-.help section{display:grid;gap:6px}
-.help h3{margin:0;font-size:15px}
+.help{gap:0}
+.help details{border-bottom:1px solid var(--line)}
+.help summary{display:flex;align-items:center;justify-content:space-between;min-height:48px;font-weight:700;font-size:15px;cursor:pointer;list-style:none}
+.help summary::-webkit-details-marker{display:none}
+.help summary::after{content:"";width:7px;height:7px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(-45deg);margin:0 6px;transition:transform .2s var(--ease)}
+.help details[open] summary::after{transform:rotate(45deg)}
+.help details>:last-child{padding-bottom:var(--s4)}
 .help p,.help ul{margin:0;font-size:14px;line-height:1.7;color:var(--mute)}
 .help ul{padding-left:1.2em}
 .help b{color:var(--bone)}
@@ -458,7 +512,8 @@ dialog form{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
 .preview b{color:var(--bone);font-family:var(--num)}
 .preview ul{margin:var(--s2) 0 0;padding-left:1.2em}
 .pf-list{list-style:none;margin:0;padding:0;display:grid;gap:var(--s2)}
-.pf-list li{display:flex;gap:var(--s2);align-items:center}
+.pf-list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s2);align-items:end;padding-bottom:var(--s3);border-bottom:1px dashed var(--line)}
+.pf-list .grid2{grid-column:1/-1}
 .pf-list input{flex:1;min-width:0;min-height:44px;padding:0 var(--s3);background:var(--sunk);border:1px solid var(--line-2);border-radius:var(--r)}
 fieldset.group{border:1px solid var(--line);border-radius:var(--r);padding:var(--s3);margin:0;display:grid;gap:var(--s3)}
 fieldset.group legend{font-size:13px;font-weight:700;color:var(--mute);padding:0 var(--s1)}
@@ -478,6 +533,11 @@ fieldset.group legend{font-size:13px;font-weight:700;color:var(--mute);padding:0
   .hold td.c-meta{grid-area:meta;text-align:left;color:var(--mute);font-size:13px;padding-left:44px;white-space:normal}
   .c-meta .mseg{white-space:nowrap}
   .hold td.c-pl{grid-area:pl}
+  .hold td.c-px,.hold td.c-pl{display:flex;align-items:baseline;justify-content:flex-end;gap:var(--s2)}
+  .hold td.c-px .sub,.hold td.c-pl .ret-inline{order:-1;margin:0}
+  .hold:not(.strat) td.c-px{align-items:center}
+  .hold .h-row .sub svg,.hold .h-row .pl svg{display:none}   /* 紅綠與正負號已經說明漲跌，窄螢幕把位置留給名稱 */
+  .hold .c-px .px{padding:4px 0}
   .hold td.c-hide{display:none}
   .hold tr.lots{display:block}.hold tr.lots td{display:block}
   .hold.strat td.c-meta{padding-left:var(--s1)}
@@ -529,14 +589,12 @@ fieldset.group legend{font-size:13px;font-weight:700;color:var(--mute);padding:0
   <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V8M7 13l5-5 5 5M5 4h14"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M7 4v3M7 14v4M17 6v3M17 16v4"/><rect x="4.5" y="7" width="5" height="7"/><rect x="14.5" y="9" width="5" height="7"/></symbol>
   <symbol id="i-pie" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V12l6 6"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/></symbol>
   <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol>
   <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></symbol>
   <symbol id="i-app" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></symbol>
-  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
-  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
-  <symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.01"/></symbol>
   <symbol id="t-up" viewBox="0 0 10 10"><path d="M5 1l4.5 8h-9z"/></symbol>
@@ -547,16 +605,14 @@ fieldset.group legend{font-size:13px;font-weight:700;color:var(--mute);padding:0
   <div class="wrap">
     <h1 class="brand">持倉行情牆</h1>
     <nav class="nav" aria-label="主要頁面">
-      <button type="button" id="tab-market" data-mkt><svg class="i" aria-hidden="true"><use href="#i-search"/></svg>行情</button>
-      <button type="button" id="tab-news" data-news><svg class="i" aria-hidden="true"><use href="#i-list"/></svg>新聞</button>
       <button type="button" id="tab-pf" data-pfhome><svg class="i" aria-hidden="true"><use href="#i-pie"/></svg>組合</button>
+      <button type="button" id="tab-market" data-mkt><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg>行情</button>
+      <button type="button" id="tab-news" data-news><svg class="i" aria-hidden="true"><use href="#i-list"/></svg>新聞</button>
+      <button type="button" id="tab-set" data-setopen=""><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg>設定</button>
     </nav>
-    <button class="feed" id="feedBtn" type="button" aria-describedby="feedText">
-      <span class="mark off" id="feedMark" aria-hidden="true"></span><span id="feedText">尚未取得報價</span>
+    <button class="feed" id="feedBtn" type="button" title="更新報價">
+      <span class="mark off" id="feedMark" aria-hidden="true"></span><span id="feedText">尚未取得報價</span><span class="sr">，更新報價</span><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>
     </button>
-    <button class="btn icon ghost" id="refreshBtn" type="button" aria-label="更新報價"><svg class="i"><use href="#i-refresh"/></svg></button>
-    <button class="btn icon ghost" id="themeBtn" type="button" aria-label="配色：跟隨系統"><svg class="i"><use href="#i-auto"/></svg></button>
-    <button class="btn icon ghost" id="settingsBtn" type="button" aria-label="費率與資料設定"><svg class="i"><use href="#i-gear"/></svg></button>
   </div>
 </header>
 
@@ -568,28 +624,105 @@ fieldset.group legend{font-size:13px;font-weight:700;color:var(--mute);padding:0
   <div class="layout">
     <div class="primary main-col">
       <section class="wall" id="wall" role="tabpanel" aria-live="polite"></section>
+      <div class="panes" id="panes" role="group" aria-label="選擇要看的內容"></div>
       <div id="mainList"></div>
     </div>
     <aside class="side" id="side"></aside>
   </div>
 
-  <footer>
-    <div class="row">
-      <button class="btn sm" type="button" id="helpBtn"><svg class="i"><use href="#i-info"/></svg>使用說明</button>
-      <button class="btn sm" type="button" id="exportBtn"><svg class="i"><use href="#i-down"/></svg>匯出備份 JSON</button>
-      <button class="btn sm" type="button" id="importBtn"><svg class="i"><use href="#i-up"/></svg>匯入備份</button>
-      <button class="btn sm" type="button" id="installBtn" hidden><svg class="i"><use href="#i-app"/></svg>安裝為 App</button>
-      <input type="file" id="importFile" accept="application/json,.json" hidden>
-    </div>
-    <p id="pwaNote" hidden></p>
-    <p>新聞與研究：<a href="https://m.cnyes.com/news/cat/headline" target="_blank" rel="noopener noreferrer">鉅亨網頭條</a>・<a href="https://goodinfo.tw/tw/index.asp" target="_blank" rel="noopener noreferrer">Goodinfo</a>・<a href="https://www.moneydj.com/" target="_blank" rel="noopener noreferrer">MoneyDJ</a></p>
-    <details><summary>資料來源與計算方式</summary>
+  <section id="setView" aria-labelledby="tab-set" hidden>
+    <form id="setForm" autocomplete="off" novalidate>
+      <p class="set-tip">改完會自動儲存。</p>
+      <h2>組合與費用</h2>
+      <details class="set-item" id="set-pf"><summary><span>投資組合</span><small id="sum-pf"></small><svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+        <div class="set-body">
+          <ul class="pf-list" id="pfList"></ul>
+          <button class="btn sm" type="button" id="addPf2"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>新組合</button>
+        </div></details>
+      <details class="set-item" id="set-fee"><summary><span>手續費</span><small id="sum-fee"></small><svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+        <div class="set-body">
+        <div class="field"><label for="sDisc">手續費折數</label><input id="sDisc" type="number" min="0.1" max="10" step="0.1" inputmode="decimal">
+          <span class="hint">6 折填 6、2.8 折填 2.8、無折扣填 10</span></div>
+        <div class="grid2">
+          <div class="field"><label for="sMin">整股最低（元）</label><input id="sMin" type="number" min="0" step="1" inputmode="numeric"></div>
+          <div class="field"><label for="sMinOdd">零股最低（元）</label><input id="sMinOdd" type="number" min="0" step="1" inputmode="numeric">
+            <span class="hint">多數券商 1 元，部分 20 元</span></div>
+        </div>
+        </div></details>
+      <details class="set-item" id="set-tax"><summary><span>證交稅</span><small id="sum-tax"></small><svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+        <div class="set-body">
+        <div class="grid2">
+          <div class="field"><label for="sTaxS">股票 %</label><input id="sTaxS" type="number" min="0" max="1" step="0.01" inputmode="decimal"></div>
+          <div class="field"><label for="sTaxE">ETF %</label><input id="sTaxE" type="number" min="0" max="1" step="0.01" inputmode="decimal"></div>
+        </div>
+        <div class="field"><label for="sTaxD">現股當沖 %</label><input id="sTaxD" type="number" min="0" max="1" step="0.01" inputmode="decimal">
+          <span class="hint">減半徵收 0.15%，適用股票；ETF 維持 0.1%</span></div>
+        </div></details>
+      <details class="set-item" id="set-div"><summary><span>配息</span><small id="sum-div"></small><svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+        <div class="set-body">
+        <label class="check"><input type="checkbox" id="sDivOn">依除權息日自動計入配息</label>
+        <div class="grid2">
+          <div class="field"><label for="sDivFee">每筆匯費（元）</label><input id="sDivFee" type="number" min="0" step="1" inputmode="numeric"></div>
+          <label class="check" style="align-self:end"><input type="checkbox" id="sNhi">扣二代健保 2.11%</label>
+        </div>
+        </div></details>
+      <details class="set-item" id="set-plan"><summary><span>投資計畫</span><small id="sum-plan"></small><svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+        <div class="set-body">
+        <p class="chip" style="margin:0">依你自己的計畫填寫；留空的項目不顯示關卡、不做檢查。只存在這台裝置與你的備份。</p>
+        <div class="grid2">
+          <div class="field"><label for="plPaper">紙上模擬期（月）</label><input id="plPaper" data-plan="paper" type="number" min="1" max="120" step="1" inputmode="numeric"></div>
+          <div class="field"><label for="plEval">最短評估期（月）</label><input id="plEval" data-plan="eval" type="number" min="1" max="240" step="1" inputmode="numeric"></div>
+          <div class="field"><label for="plGap">落後 0050 停用門檻（pp）</label><input id="plGap" data-plan="stopGap" type="number" min="1" max="100" step="1" inputmode="numeric"></div>
+          <div class="field"><label for="plWorst">回測最差落後（pp，選填）</label><input id="plWorst" data-plan="worstGap" type="number" min="0" max="100" step="0.1" inputmode="decimal"></div>
+          <div class="field"><label for="plIc">Rank IC 連續為負停用（月）</label><input id="plIc" data-plan="stopIc" type="number" min="1" max="120" step="1" inputmode="numeric"></div>
+          <div class="field"><label for="plInd">同產業上限（檔）</label><input id="plInd" data-plan="indCap" type="number" min="1" max="50" step="1" inputmode="numeric"></div>
+        </div>
+        </div></details>
+
+      <h2>報價</h2>
+      <details class="set-item" id="set-api"><summary><span>行情代理</span><small id="sum-api"></small><svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+        <div class="set-body">
+        <div class="field"><label for="sApi">代理網址</label>
+          <input id="sApi" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://stock-proxy.帳號.workers.dev" aria-describedby="sApiHint">
+          <span class="hint" id="sApiHint">留空＝使用本機 <code>stock-proxy.py</code>（只在 127.0.0.1 開啟時有效）</span></div>
+        <div class="field"><label for="sKey">存取金鑰</label>
+          <input id="sKey" type="password" autocomplete="off" spellcheck="false">
+          <span class="hint">與 Worker 的 ACCESS_KEY 相同；只存在這台裝置，不會寫進匯出的備份</span></div>
+        <button class="btn sm" type="button" id="apiTest">測試連線</button>
+        <p class="chip" id="apiTestOut" aria-live="polite" style="margin:0"></p>
+        </div></details>
+      <label class="set-row"><span>盤中自動更新<small>每 15 秒一次；分頁隱藏時只檢查停利停損</small></span><input type="checkbox" id="sAuto"></label>
+      <label class="set-row" id="sNameRow"><span>手機用名稱搜尋股票<small>每週下載一次清單，約 0.6 MB</small></span><input type="checkbox" id="sName"></label>
+
+      <h2>外觀</h2>
+      <div class="seg" role="radiogroup" aria-label="配色">
+        <label><input type="radio" name="theme" value="system"><span>跟隨系統</span></label>
+        <label><input type="radio" name="theme" value="light"><span>明亮</span></label>
+        <label><input type="radio" name="theme" value="dark"><span>深色</span></label>
+      </div>
+
+      <h2>備份</h2>
+      <p class="set-tip">紀錄只存在這台裝置的瀏覽器，清除瀏覽器資料就會消失。換裝置時，在舊的匯出、新的匯入；金鑰不會放進備份。</p>
+      <div class="set-acts">
+        <button class="btn" type="button" id="exportBtn"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg>匯出備份</button>
+        <button class="btn" type="button" id="importBtn"><svg class="i" aria-hidden="true"><use href="#i-up"/></svg>匯入備份</button>
+      </div>
+
+      <h2>說明</h2>
+      <button class="set-row" type="button" id="helpBtn"><span>使用說明</span><svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <button class="set-row" type="button" id="installBtn" hidden><span>安裝為 App</span><svg class="i" aria-hidden="true"><use href="#i-app"/></svg></button>
+      <details class="set-item"><summary><span>資料來源與計算方式</span><svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+        <div class="set-body src">
     <p>報價來源：臺灣證券交易所基本市況報導（盤中約 5 秒延遲）、證交所與櫃買中心每日收盤行情及除權息資料；「行情」頁的 K 線歷史資料，新聞標題，以及連不到電腦代理時的每日行情，來自 FinMind。手續費以 0.1425% × 折數、無條件捨去，整股與零股各自套用最低手續費；證交稅股票 0.3%、現股當沖 0.15%、ETF 0.1%。賣出以先進先出（FIFO）沖銷計算已實現損益。</p>
     <p>配息以除息日前一天的持股計算、於除息日認列（實際入帳約晚一個月），扣匯費並在單筆 ≥ 20,000 元時扣二代健保 2.11%。上市「權息」事件交易所只公布合計值，需你確認現金部分。</p>
     <p>月度名單以等權百分比記帳：進場價＝進場日收盤、期末價＝下一期進場日收盤；含期間內的配息；成本依「新進買入＋上期出清」的權重計算，含滑價。最大回撤以每期期末淨值計算。試算僅供參考，不構成投資建議。</p>
     <p>所有資料只存在這台裝置的瀏覽器，換裝置請用匯出／匯入。</p>
-    </details>
-  </footer>
+    </div></details>
+      <p id="pwaNote" class="set-tip" hidden></p>
+      <p class="err" id="setErr" role="alert"></p>
+    </form>
+    <input type="file" id="importFile" accept="application/json,.json" hidden>
+  </section>
 </main>
 
 <datalist id="mktNames"></datalist>
@@ -668,32 +801,32 @@ fieldset.group legend{font-size:13px;font-weight:700;color:var(--mute);padding:0
     <div class="dlg-head"><h2 id="helpTitle">使用說明</h2>
       <button class="btn icon ghost" type="button" data-close aria-label="關閉"><svg class="i"><use href="#i-x"/></svg></button></div>
     <div class="dlg-body help">
-      <section><h3>記錄買進</h3>
-        <p>在「實際持股」按「新增買進」，填代號、日期、股數和成交價。手續費會依設定自動估算，也可以改成券商實際收的金額。</p></section>
-      <section><h3>看損益</h3>
-        <p>最上方的大數字是「若現在全部賣出」的淨損益，已扣賣出手續費和證交稅。點持股列左邊的「＞」展開，可以看到每一筆買進、配息和停利停損設定。</p></section>
-      <section><h3>記錄賣出</h3>
-        <p>按「記錄賣出」。賣出以先進先出計算已實現損益，同一天買進又賣出的股票可以勾選「現股當沖」，證交稅以 0.15% 計算。</p></section>
-      <section><h3>點錯了怎麼辦</h3>
+      <details><summary>記錄買進</summary>
+        <p>在「組合」按「新增買進」，填代號、日期、股數和成交價。手續費會依設定自動估算，也可以改成券商實際收的金額。</p></details>
+      <details><summary>看損益</summary>
+        <p>最上方的大數字是「若現在全部賣出」的淨損益，已扣賣出手續費和證交稅。點一下持股那一列就會展開，可以賣出、設停利停損、看 K 線、手動輸入現價，也看得到每一筆買進。手機在損益下方切換「持股」「已實現」「配息・走勢」，電腦會同時顯示。</p></details>
+      <details><summary>記錄賣出</summary>
+        <p>按「記錄賣出」。賣出以先進先出計算已實現損益，同一天買進又賣出的股票可以勾選「現股當沖」，證交稅以 0.15% 計算。</p></details>
+      <details><summary>點錯了怎麼辦</summary>
         <ul>
           <li><b>買進紀錄</b>：展開該檔持股，按鉛筆修改，或按垃圾桶刪除。</li>
           <li><b>賣出紀錄</b>：在「已實現」清單按鉛筆或垃圾桶。</li>
-          <li>刪除的紀錄會移到頁面下方的「已刪除」，不計入損益，按復原就能救回。按「永久清除」才會真的刪掉。</li>
-          <li>模型名單的一期在「期別設定 → 刪除此期」，整個組合在「組合」頁按上方的「刪除此組合」。這兩種無法復原，建議先匯出備份。</li>
-        </ul></section>
-      <section><h3>停利停損通知</h3>
+          <li>刪除的紀錄會移到「已實現」下方的「已刪除」，不計入損益，按復原就能救回。按「永久清除」才會真的刪掉。</li>
+          <li>模型名單的一期在「期別設定 → 刪除此期」，整個組合在「設定 → 投資組合」按垃圾桶。這兩種無法復原，建議先匯出備份。</li>
+        </ul></details>
+      <details><summary>停利停損通知</summary>
         <p>展開持股，按鈴鐺按鈕設定停利價和停損價，並允許瀏覽器通知。價格碰到時通知一次，回落 1% 後才會再次提醒。</p>
-        <p>盤中每 15 秒檢查一次，停在哪一頁都可以；電腦把網頁放在背景時約每分鐘一次。<b>網頁關掉、手機切到別的 App 或鎖定螢幕時不會檢查</b>，重要的價位請同時在券商 App 設定。關閉「自動更新」也會停止檢查。</p></section>
-      <section><h3>股票分割</h3>
+        <p>盤中每 15 秒檢查一次，停在哪一頁都可以；電腦把網頁放在背景時約每分鐘一次。<b>網頁關掉、手機切到別的 App 或鎖定螢幕時不會檢查</b>，重要的價位請同時在券商 App 設定。關閉「自動更新」也會停止檢查。</p></details>
+      <details><summary>股票分割</summary>
         <p>持有期間遇到分割或反分割（例如 0050 在 2025/6/18 一股變四股），股數、均價、配息和停利停損價會自動換算，你的買進紀錄保留原樣，展開持股可以看到換算後的數字。</p>
-        <p>如果你已經自己改成分割後的股數，程式會比對成交當天的股價，不會重複換算。沒填買進日期的紀錄不換算。減資和配股不會自動處理，請自行修改紀錄。</p></section>
-      <section><h3>配息</h3>
-        <p>依除息日前一天的持股自動計入，扣匯費，單筆滿 2 萬元另扣二代健保。上市的「權息」只公布合計，需要你填入現金部分。</p></section>
-      <section><h3>模型月度名單</h3>
-        <p>按「＋ 新組合」選「模型月度名單」，每月按「匯入本月名單」貼上或選 CSV。紙上模擬期、停止條件等參數在「設定 → 投資計畫」填寫。</p></section>
-      <section><h3>行情查詢</h3>
-        <p>點「行情」，固定顯示加權指數、櫃買指數、0050 和台積電。要看其他股票，在搜尋框輸入代號或公司名稱；查過的會留在「最近查詢」。可以只打名稱的一部分，從建議清單挑選。手機的名稱搜尋預設關閉，可在「設定」勾選「手機用名稱搜尋股票」，每週會下載一次清單，約 0.6 MB。</p></section>
-      <section><h3>自選股</h3>
+        <p>如果你已經自己改成分割後的股數，程式會比對成交當天的股價，不會重複換算。沒填買進日期的紀錄不換算。減資和配股不會自動處理，請自行修改紀錄。</p></details>
+      <details><summary>配息</summary>
+        <p>依除息日前一天的持股自動計入，扣匯費，單筆滿 2 萬元另扣二代健保。上市的「權息」只公布合計，需要你填入現金部分。</p></details>
+      <details><summary>模型月度名單</summary>
+        <p>按「＋ 新組合」選「模型月度名單」，每月按「匯入本月名單」貼上或選 CSV。紙上模擬期、停止條件等參數在「設定 → 投資計畫」填寫。</p></details>
+      <details><summary>行情查詢</summary>
+        <p>點「行情」，固定顯示加權指數、櫃買指數、0050 和台積電。要看其他股票，在搜尋框輸入代號或公司名稱；查過的會留在「最近查詢」。可以只打名稱的一部分，從建議清單挑選。手機的名稱搜尋預設關閉，可在「設定」勾選「手機用名稱搜尋股票」，每週會下載一次清單，約 0.6 MB。</p></details>
+      <details><summary>自選股</summary>
         <ul>
           <li><b>加入</b>：查一檔股票，按名稱右邊的「加入自選」（手機是「☆ 自選」），再按一次就移除。清單空的時候，也可以按「加入我的持股」一次加完。最多 30 檔。</li>
           <li><b>看個股</b>：手機打開「行情」先看到清單，點一檔進個股頁，按名稱左邊的「‹」或手機的返回鍵回來。電腦的清單在右邊。</li>
@@ -701,38 +834,38 @@ fieldset.group legend{font-size:13px;font-weight:700;color:var(--mute);padding:0
           <li><b>異動</b>：漲跌 5% 以上、到停利或停損價、七天內除息的股票會列在最上面，沒有就不顯示。停利停損和除息只有持股才有資料。</li>
           <li><b>小線圖</b>：近一個月的收盤。只用這台裝置存過的資料，所以要看過那檔的 K 線才會出現。</li>
           <li>自選股會放進備份，換裝置時匯入就有。</li>
-        </ul></section>
-      <section><h3>看 K 線圖</h3>
+        </ul></details>
+      <details><summary>看 K 線圖</summary>
         <ul>
           <li><b>顏色</b>：紅色是收盤高於開盤，綠色是收盤低於開盤。下方直條是成交量，指數沒有成交量。</li>
           <li><b>週期</b>：按日、週、月切換。三條均線是最近 5、20、60 根的平均，切到週就是 5、20、60 週。</li>
           <li><b>看某一天</b>：手機點一下或按住，電腦把滑鼠移上去，上方會顯示當天的開高低收、漲跌幅和成交量。</li>
           <li><b>看更早</b>：左右拖曳，最多約五年，按「最新」回到今天。「＋」「−」調整一次看幾根。</li>
           <li><b>你的買賣</b>：有記錄買賣的股票會標出 ▲買、▼賣，點那根 K 棒可看股數和價格。粗虛線是目前持股的均價，算法和持股頁相同、不含手續費；多個自選買賣組合會合併計算。</li>
-          <li><b>從持股進來</b>：在「實際持股」展開一檔，按「看 K 線」。</li>
+          <li><b>從持股進來</b>：在「組合」點開一檔持股按「看 K 線」；模型名單直接點股票名稱。</li>
           <li><b>股票分割、減資、大額配股</b>：之前的價量會換算成現在的基準，並在圖下註明。</li>
           <li><b>配息和小額配股</b>：沒有還原，除息日出現缺口是正常的。</li>
-        </ul></section>
-      <section><h3>看新聞</h3>
+        </ul></details>
+      <details><summary>看新聞</summary>
         <ul>
           <li><b>早報</b>：點「新聞」，列出近 24 小時和你有關的新聞，每檔最多 3 則。可切換我的持股、自選股、模型名單（最新一期）、最近查詢，最多看 30 檔。</li>
           <li><b>個股新聞</b>：在「行情」查一檔股票，K 線圖下面就是最近 3 天的新聞，按「再往前 3 天」看更早的。加權和櫃買指數沒有新聞。</li>
           <li><b>怎麼選的</b>：論壇、社群和券商文章不列，轉載的同一則合併成一則，「另有幾家報導」代表有多少媒體刊登。越多家報導的，在早報排越前面。</li>
           <li>這裡只有標題，點了會開啟原媒體網站。篩選由程式自動完成，可能漏掉或誤併。</li>
-        </ul></section>
-      <section><h3>K 線、新聞資料與次數限制</h3>
+        </ul></details>
+      <details><summary>K 線、新聞資料與次數限制</summary>
         <p>歷史資料和新聞都來自免費的 FinMind，只會送出股票代號。官方上限是每小時 300 次。第一次查一檔的 K 線和 3 天新聞約 4 到 8 次，早報每檔約 2 次。</p>
         <p>抓過的資料會存在這台裝置，下次只補新的部分，通常 1 到 3 次；手機和電腦各存各的。K 線保留最近更新的 60 檔，新聞保留約兩週。這份存檔不會放進備份，清掉也只是重抓一次。</p>
-        <p>次數用完時會顯示「連不上 FinMind」。查過的股票會先顯示存檔，並註明資料到哪一天；沒查過的暫時沒有新聞和 K 線（開著電腦代理則還有近兩個月）。即時報價不受影響，過一陣子再按「更新報價」即可。</p></section>
-      <section><h3>報價與手機</h3>
+        <p>次數用完時會顯示「連不上 FinMind」。查過的股票會先顯示存檔，並註明資料到哪一天；沒查過的暫時沒有新聞和 K 線（開著電腦代理則還有近兩個月）。即時報價不受影響，過一陣子再按「更新報價」即可。</p></details>
+      <details><summary>報價與手機</summary>
         <ul>
           <li>即時報價：在「設定 → 行情代理」填入 Worker 網址和金鑰。</li>
           <li>圖表除了每期期末，還會畫期中每週五的收盤；第一次補抓過去的月份會花比較久。</li>
           <li>收盤價和配息：在電腦執行 <code>python stock-proxy.py</code>，用 <code>http://127.0.0.1:8765/</code> 開啟時才抓得到。</li>
-          <li>換裝置：在一台按「匯出備份 JSON」，在另一台按「匯入備份」。金鑰不會跟著備份走。</li>
-        </ul></section>
-      <section><h3>資料存在哪裡</h3>
-        <p>所有紀錄只存在這台裝置的瀏覽器。清除瀏覽器資料就會消失，請定期匯出備份。</p></section>
+          <li>換裝置：在「設定 → 備份」匯出，到另一台匯入。金鑰不會跟著備份走。</li>
+        </ul></details>
+      <details><summary>資料存在哪裡</summary>
+        <p>所有紀錄只存在這台裝置的瀏覽器。清除瀏覽器資料就會消失，請定期匯出備份。</p></details>
     </div>
   </form>
 </dialog>
@@ -864,69 +997,6 @@ fieldset.group legend{font-size:13px;font-weight:700;color:var(--mute);padding:0
 </dialog>
 
 <!-- 設定 -->
-<dialog id="setDlg" aria-labelledby="setTitle">
-  <form method="dialog" id="setForm" novalidate>
-    <div class="dlg-head"><h2 id="setTitle">設定</h2>
-      <button class="btn icon ghost" type="button" data-close aria-label="關閉"><svg class="i"><use href="#i-x"/></svg></button></div>
-    <div class="dlg-body">
-      <fieldset class="field" style="border:0;padding:0;margin:0"><legend class="lab" style="padding:0;margin-bottom:6px">配色</legend>
-        <div class="seg">
-          <label><input type="radio" name="theme" value="system"><span>跟隨系統</span></label>
-          <label><input type="radio" name="theme" value="light"><span>明亮</span></label>
-          <label><input type="radio" name="theme" value="dark"><span>深色</span></label>
-        </div></fieldset>
-      <fieldset class="group"><legend>手續費</legend>
-        <div class="field"><label for="sDisc">手續費折數</label><input id="sDisc" type="number" min="0.1" max="10" step="0.1" inputmode="decimal">
-          <span class="hint">6 折填 6、2.8 折填 2.8、無折扣填 10</span></div>
-        <div class="grid2">
-          <div class="field"><label for="sMin">整股最低（元）</label><input id="sMin" type="number" min="0" step="1" inputmode="numeric"></div>
-          <div class="field"><label for="sMinOdd">零股最低（元）</label><input id="sMinOdd" type="number" min="0" step="1" inputmode="numeric">
-            <span class="hint">多數券商 1 元，部分 20 元</span></div>
-        </div></fieldset>
-      <fieldset class="group"><legend>證交稅</legend>
-        <div class="grid2">
-          <div class="field"><label for="sTaxS">股票 %</label><input id="sTaxS" type="number" min="0" max="1" step="0.01" inputmode="decimal"></div>
-          <div class="field"><label for="sTaxE">ETF %</label><input id="sTaxE" type="number" min="0" max="1" step="0.01" inputmode="decimal"></div>
-        </div>
-        <div class="field"><label for="sTaxD">現股當沖 %</label><input id="sTaxD" type="number" min="0" max="1" step="0.01" inputmode="decimal">
-          <span class="hint">減半徵收 0.15%，適用股票；ETF 維持 0.1%</span></div></fieldset>
-      <fieldset class="group"><legend>配息</legend>
-        <label class="check"><input type="checkbox" id="sDivOn">依除權息日自動計入配息</label>
-        <div class="grid2">
-          <div class="field"><label for="sDivFee">每筆匯費（元）</label><input id="sDivFee" type="number" min="0" step="1" inputmode="numeric"></div>
-          <label class="check" style="align-self:end"><input type="checkbox" id="sNhi">扣二代健保 2.11%</label>
-        </div></fieldset>
-      <fieldset class="group"><legend>投資計畫（模型月度名單）</legend>
-        <p class="chip" style="margin:0">依你自己的計畫填寫；留空的項目不顯示關卡、不做檢查。只存在這台裝置與你的備份。</p>
-        <div class="grid2">
-          <div class="field"><label for="plPaper">紙上模擬期（月）</label><input id="plPaper" data-plan="paper" type="number" min="1" max="120" step="1" inputmode="numeric"></div>
-          <div class="field"><label for="plEval">最短評估期（月）</label><input id="plEval" data-plan="eval" type="number" min="1" max="240" step="1" inputmode="numeric"></div>
-          <div class="field"><label for="plGap">落後 0050 停用門檻（pp）</label><input id="plGap" data-plan="stopGap" type="number" min="1" max="100" step="1" inputmode="numeric"></div>
-          <div class="field"><label for="plWorst">回測最差落後（pp，選填）</label><input id="plWorst" data-plan="worstGap" type="number" min="0" max="100" step="0.1" inputmode="decimal"></div>
-          <div class="field"><label for="plIc">Rank IC 連續為負停用（月）</label><input id="plIc" data-plan="stopIc" type="number" min="1" max="120" step="1" inputmode="numeric"></div>
-          <div class="field"><label for="plInd">同產業上限（檔）</label><input id="plInd" data-plan="indCap" type="number" min="1" max="50" step="1" inputmode="numeric"></div>
-        </div></fieldset>
-      <fieldset class="group"><legend>行情代理</legend>
-        <div class="field"><label for="sApi">代理網址</label>
-          <input id="sApi" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://stock-proxy.帳號.workers.dev" aria-describedby="sApiHint">
-          <span class="hint" id="sApiHint">留空＝使用本機 <code>stock-proxy.py</code>（只在 127.0.0.1 開啟時有效）</span></div>
-        <div class="field"><label for="sKey">存取金鑰</label>
-          <input id="sKey" type="password" autocomplete="off" spellcheck="false">
-          <span class="hint">與 Worker 的 ACCESS_KEY 相同；只存在這台裝置，不會寫進匯出的備份</span></div>
-        <button class="btn sm" type="button" id="apiTest">測試連線</button>
-        <p class="chip" id="apiTestOut" aria-live="polite" style="margin:0"></p></fieldset>
-      <label class="check"><input type="checkbox" id="sAuto">盤中自動更新報價（每 15 秒；分頁隱藏時只檢查停利停損）</label>
-      <label class="check" id="sNameRow"><input type="checkbox" id="sName">手機用名稱搜尋股票（每週下載一次清單，約 0.6 MB）</label>
-      <div class="field"><span class="lab" id="pfLab">投資組合（名稱；月度策略可設模擬資金與滑價）</span>
-        <ul class="pf-list" id="pfList" aria-labelledby="pfLab"></ul></div>
-      <p class="err" id="setErr" role="alert"></p>
-    </div>
-    <div class="dlg-foot">
-      <button class="btn ghost" type="button" data-close>取消</button>
-      <button class="btn primary" type="submit">儲存設定</button>
-    </div>
-  </form>
-</dialog>
 
 <div class="toast" id="toast" role="status" hidden></div>
 
@@ -1600,7 +1670,7 @@ async function ensureDividends(force = false) {
   } catch (e) { divMiss = Date.now(); if (!e.local) toast("配息資料抓取失敗：" + e.message); }   // 失敗後 10 分鐘內不重試
   finally { divBusy = false; renderFeed(); }
 }
-function setBusy(b) { document.querySelectorAll("[data-refresh]").forEach((el) => { el.disabled = b; el.setAttribute("aria-busy", b); }); $("#refreshBtn").disabled = b; }
+function setBusy(b) { document.querySelectorAll("[data-refresh]").forEach((el) => { el.disabled = b; el.setAttribute("aria-busy", b); }); $("#feedBtn").disabled = b; $("#feedBtn").setAttribute("aria-busy", b); }
 function schedule() {
   clearInterval(timer);
   timer = setInterval(() => {
@@ -1682,27 +1752,30 @@ function render(prevPrices) {
   renderTabs();
   if (view === "market") { renderMarket(); renderFeed(); return; }
   if (view === "news") { renderNews(); renderFeed(); return; }
+  if (view === "set") { renderFeed(); return; }
   const p = active();
   if (p.type === "strategy") renderStrategy(p, prevPrices); else renderLots(p, prevPrices);
   renderFeed();
 }
 function renderTabs() {
   const pf = view === "pf";
+  $("#setView").hidden = view !== "set"; $(".layout").hidden = view === "set";
+  if (!pf) $("#panes").innerHTML = "";
   document.body.classList.toggle("plain", !pf);
   document.body.classList.toggle("mkt-home", view === "market" && mkt.home);
   document.body.classList.toggle("mkt-stock", view === "market" && !mkt.home);
-  for (const [id, on] of [["tab-market", view === "market"], ["tab-news", view === "news"], ["tab-pf", pf]]) $("#" + id).toggleAttribute("aria-current", on), on && $("#" + id).setAttribute("aria-current", "page");
+  for (const [id, on] of [["tab-market", view === "market"], ["tab-news", view === "news"], ["tab-pf", pf], ["tab-set", view === "set"]]) $("#" + id).toggleAttribute("aria-current", on), on && $("#" + id).setAttribute("aria-current", "page");
   $("#tabs").innerHTML = !pf ? "" : state.portfolios.map((p) => `<button class="tab" role="tab" id="tab-${esc(p.id)}" aria-controls="wall"
     aria-selected="${pf && p.id === state.activeId}" tabindex="${pf && p.id === state.activeId ? 0 : -1}" data-pid="${esc(p.id)}">${esc(p.name)}${p.type === "strategy" ? '<span class="kind">・月度</span>' : ""}</button>`).join("")
     + `<button class="tab add" type="button" id="addPf"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>新組合</button>`
-    + (pf && state.portfolios.length > 1 ? `<button class="tab add" type="button" data-delpf="${esc(state.activeId)}" aria-label="刪除組合 ${esc(active().name)}"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>刪除此組合</button>` : "");
+    + (pf ? `<button class="tab add" type="button" data-setopen="pf"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg>管理</button>` : "");
   $("#wall").setAttribute("aria-labelledby", pf ? "tab-" + state.activeId : "tab-" + view);
   $("#tabs").toggleAttribute("role", pf); if (pf) $("#tabs").setAttribute("role", "tablist");
 }
 function renderFeed() {
   const mark = $("#feedMark"), text = $("#feedText");
   const anyManual = allCodes().some((c) => state.manual[c]);
-  const suffix = (anyManual ? "・含手動價" : "") + (closeBusy ? "・補抓收盤價…" : "") + (divBusy ? "・更新配息…" : "");
+  const suffix = innerWidth < 720 ? "" : (anyManual ? "・含手動價" : "") + (closeBusy ? "・補抓收盤價…" : "") + (divBusy ? "・更新配息…" : "");
   if (!navigator.onLine) { mark.className = "mark off"; text.textContent = "離線・沿用上次報價"; return; }
   const idx = view === "market" && mkt.q.TAIEX;   // 行情頁的報價另外抓，狀態跟著它走
   if (idx) {
@@ -1713,7 +1786,7 @@ function renderFeed() {
     const q = Object.values(quotes).find((x) => liveCodes.has(x.code));
     const open = marketOpen();
     mark.className = "mark " + (open ? "live" : "stale");
-    text.textContent = `${open ? "即時" : "收盤"} ${q?.time || ""}`.trim() + suffix;
+    text.textContent = `${open || !q?.date ? "即時" : `${+q.date.slice(4, 6)}/${+q.date.slice(6, 8)} 收盤`} ${open ? (q?.time || "").slice(0, 5) : ""}`.trim() + suffix;
   } else if (Object.keys(quotes).length) { mark.className = "mark stale"; text.textContent = "上次報價" + suffix; }
   else if (anyManual) { mark.className = "mark manual"; text.textContent = "手動價格"; }
   else { mark.className = "mark off"; text.textContent = proxyOk === false ? "報價離線" : "尚未取得報價"; }
@@ -1747,40 +1820,37 @@ function renderLots(p, prevPrices = {}) {
   const { rows, tot, realized, divs, issues } = computeHoldings(p);
   const has = tot.count && tot.missing < tot.count;
   let notice = "";
-  if (tot.missing && tot.count) notice = `${tot.missing} 檔尚無價格，未計入未實現損益。${proxyOk === false || noApi() ? proxyHint() + "，或點個股現價手動輸入。" : "可點該檔現價手動輸入。"}`;
+  if (tot.missing && tot.count) notice = `${tot.missing} 檔尚無價格，未計入未實現損益。${proxyOk === false || noApi() ? proxyHint() + "，或點「輸入」手動填現價。" : "可點該檔的「輸入」手動填現價。"}`;
   else if (proxyOk === false && tot.count) notice = `即時報價無法連線，目前使用上次報價或手動價格。${proxyHint()}`;
-  else if (histDown() && state.settings.divOn && tot.count) notice = `配息資料暫時無法更新。${histHint()}。`;
   const unsure = [...new Set([...p.lots, ...(p.sells || [])].filter((x) => !x.removed && needPost(x)).map((x) => x.code))];
   const hits = rows.filter((r) => state.alerts[r.code]?.tpFired || state.alerts[r.code]?.slFired);
   $("#wall").innerHTML = `
     <h2 class="wall-cap">未實現淨損益<span>已扣手續費與證交稅</span></h2>
     <div class="wall-body">
     <div class="big ${has ? tone(tot.pl) : "flat"}" ${has ? `aria-label="未實現 ${tot.pl >= 0 ? "獲利" : "虧損"} ${fmtInt(Math.abs(tot.pl))} 元"` : ""}>
-      ${has ? `${tri(tot.pl)}<span>${fmtSigned(tot.pl)}</span><span class="cur">元</span>` : "<span>—</span>"}</div>
-    <dl class="facts">
-      <div><dt>未實現報酬率</dt><dd class="${tone(tot.ret)}">${has ? fmtPct(tot.ret) : "—"}</dd></div>
+      ${has ? `${tri(tot.pl)}<span>${fmtSigned(tot.pl)}</span><span class="cur ${tone(tot.ret)}">${fmtPct(tot.ret)}</span>` : "<span>—</span>"}</div>
+    <dl class="facts six">
       <div><dt>今日漲跌</dt><dd class="${tone(tot.day)}">${has ? fmtSigned(tot.day) : "—"}</dd></div>
       <div><dt>市值</dt><dd>${has ? fmtInt(tot.mv) : "—"}</dd></div>
-      <div><dt>持股成本</dt><dd>${has ? fmtInt(tot.invested) : "—"}</dd></div>
-    </dl>
-    <dl class="split three" aria-label="已實現、配息與合計">
-      <div><dt>已實現（${realized.length} 筆）</dt><dd class="${tone(tot.realized)}">${fmtSigned(tot.realized)}</dd></div>
-      <div><dt>配息（淨額）${tot.divPending ? "＊" : ""}</dt><dd class="${tone(tot.div)}">${fmtSigned(tot.div)}</dd></div>
-      <div class="total"><dt>總損益</dt><dd class="${tone(tot.total)}">${fmtSigned(tot.total)} <small>${fmtPct(tot.totalRet)}</small></dd></div>
+      <div><dt>成本</dt><dd>${has ? fmtInt(tot.invested) : "—"}</dd></div>
+      <div><dt>已實現</dt><dd class="${tone(tot.realized)}">${fmtSigned(tot.realized)}</dd></div>
+      <div><dt>配息淨額${tot.divPending ? "＊" : ""}</dt><dd class="${tone(tot.div)}">${fmtSigned(tot.div)}</dd></div>
+      <div><dt>總損益 ${fmtPct(tot.totalRet)}</dt><dd class="${tone(tot.total)}">${fmtSigned(tot.total)}</dd></div>
     </dl>
     <div class="wall-actions">
       <button class="btn primary" type="button" data-act="add"><svg class="i"><use href="#i-plus"/></svg>新增買進</button>
       <button class="btn" type="button" data-act="sell" ${rows.length ? "" : "disabled"}><svg class="i"><use href="#i-minus"/></svg>記錄賣出</button>
     </div>
     ${hits.length ? note(hits.map((r) => `${esc(r.code)} ${esc(r.name)} 已達${state.alerts[r.code].tpFired ? "停利" : "停損"}價`).join("；"), true) : ""}
-    ${tot.divPending ? note(`＊ 有 ${tot.divPending} 筆上市「權息」配息需確認現金部分，未計入。請在下方「配息」清單點「確認金額」。`) : ""}
+    ${tot.divPending ? note(`＊ 有 ${tot.divPending} 筆上市「權息」配息需確認現金部分，未計入。請在「配息」清單點「確認金額」。`) : ""}
     ${issues.length ? note(`${issues.map(esc).join("；")}。請檢查賣出紀錄。`, true) : ""}
     ${unsure.length ? note(`${unsure.map(esc).join("、")} 在你買賣後分割過，但暫時查不到成交當天的股價，還沒換算股數，稍後會自動再試。`) : ""}
     ${notice ? note(notice) : ""}
     </div>`;
 
   const removedLots = p.lots.filter((l) => l.removed), removedSells = (p.sells || []).filter((s) => s.removed);
-  let html = `<div class="sec-head"><h2>持股・未實現（${rows.length} 檔）</h2>
+  renderPanes([["hold", `持股 ${rows.length}`], ["mid", `已實現 ${realized.length}`], ["more", "配息・走勢"]]);
+  let html = `<div class="pn p-hold"><div class="sec-head"><h2 class="dup">持股（${rows.length} 檔）</h2>
     <label class="sr" for="sortSel">排序方式</label>
     <select id="sortSel" class="sort-select" data-sortsel="lots">
       ${[["pl:desc", "淨損益 高→低"], ["pl:asc", "淨損益 低→高"], ["ret:desc", "報酬率 高→低"], ["day:desc", "今日漲跌 高→低"], ["mv:desc", "市值 大→小"], ["code:asc", "代號"]]
@@ -1803,14 +1873,15 @@ function renderLots(p, prevPrices = {}) {
       const markLabel = { live: "即時", stale: "延遲或收盤價", manual: "手動輸入", none: "無報價" }[r.kind];
       const al = state.alerts[r.code];
       const alertChip = al?.tpFired ? `<span class="st hit">停利</span>` : al?.slFired ? `<span class="st hit sl">停損</span>` : "";
-      html += `<tr class="h-row">
+      html += `<tr class="h-row" data-row>
         <td class="c-sym"><div class="sym"><button class="exp" type="button" aria-expanded="${open}" aria-controls="lots-${esc(r.code)}" data-exp="${esc(r.code)}" aria-label="${open ? "收合" : "展開"} ${esc(r.code)} 明細"><svg class="i"><use href="#i-chev"/></svg></button>
-          <b>${esc(r.code)}</b><span class="nm">${esc(r.name || "")}</span>${alertChip}</div></td>
-        <td class="c-meta num">${segs(`${fmtInt(r.shares)} 股`, `均 ${fmtPrice(r.avg)}`, r.divNet && `息 ${fmtInt(r.divNet)}`, al?.tp && `停利 ${fmtPrice(al.tp)}`, al?.sl && `停損 ${fmtPrice(al.sl)}`)}</td>
+          <b>${esc(r.code)}</b><span class="nm">${esc(r.name || "")}</span>${alertChip || (al ? `<svg class="i bell" role="img" aria-label="已設停利停損"><use href="#i-bell"/></svg>` : "")}</div></td>
+        <td class="c-meta num">${segs(`${fmtInt(r.shares)} 股`, `均 ${fmtPrice(r.avg)}`)}</td>
         <td class="c-hide num">${fmtInt(r.shares)}</td>
         <td class="c-hide num">${fmtPrice(r.avg)}</td>
-        <td class="c-px"><button class="px num ${r.day != null ? tone(r.day) : ""}${flash}" type="button" data-manual="${esc(r.code)}" aria-label="${esc(r.code)} 現價 ${fmtPrice(r.price)}（${markLabel}），點擊手動輸入">
-          ${r.kind === "manual" || r.kind === "none" ? `<span class="mark ${r.kind === "none" ? "off" : "manual"}" aria-hidden="true"></span>` : ""}${fmtPrice(r.price)}</button>
+        <td class="c-px">${r.kind === "manual" || r.kind === "none"
+          ? `<button class="px num" type="button" data-manual="${esc(r.code)}" aria-label="${esc(r.code)} 現價 ${fmtPrice(r.price)}（${markLabel}），點擊手動輸入"><span class="mark ${r.kind === "none" ? "off" : "manual"}" aria-hidden="true"></span>${r.kind === "none" ? "輸入" : fmtPrice(r.price)}</button>`
+          : `<span class="px num static ${r.day != null ? tone(r.day) : ""}${flash}">${fmtPrice(r.price)}</span>`}
           ${r.dayPct != null ? `<div class="num sub ${tone(r.dayPct)}">${triSm(r.dayPct)} ${fmtPct(r.dayPct)}</div>` : ""}</td>
         <td class="c-hide num ${tone(r.day)}">${r.day != null ? fmtSigned(r.day) : "—"}</td>
         <td class="c-pl num"><span class="pl ${tone(r.pl)}">${r.pl != null ? triSm(r.pl) + " " + fmtSigned(r.pl) : "—"}</span>
@@ -1820,7 +1891,9 @@ function renderLots(p, prevPrices = {}) {
       if (open) html += `<tr class="lots" id="lots-${esc(r.code)}"><td colspan="8">${holdingDetail(r)}</td></tr>`;
     }
     html += `</tbody></table>`;
-  }
+  } else html += `<p class="chip">目前沒有持股。</p>`;
+  html += `</div><div class="pn p-mid">`;
+  if (!realized.length && !removedLots.length && !removedSells.length) html += `<p class="chip only-narrow" style="margin-top:var(--s4)">還沒有賣出紀錄。按「記錄賣出」後，這裡會列出每一筆已實現損益。</p>`;
   // 已實現
   if (realized.length || removedSells.length) {
     html += `<div class="sec-head"><h2>已實現（${realized.length} 筆・${fmtSigned(tot.realized)} 元）</h2></div><ul class="lot-list" style="padding-left:0">`;
@@ -1841,13 +1914,13 @@ function renderLots(p, prevPrices = {}) {
       <button class="btn sm danger" type="button" data-purge>永久清除</button></div>
       <ul class="lot-list" style="padding-left:0">${removedLots.map((l) => lotItem(l, true)).join("")}</ul>`;
   }
-  $("#mainList").innerHTML = html;
+  $("#mainList").innerHTML = html + "</div>";
 
   // 側欄：配置、配息、快照
   const priced = rows.filter((r) => r.mv).sort((a, b) => b.mv - a.mv);
   const sharesOf = (c) => rows.find((r) => r.code === c)?.shares || 0;
   const up = upcomingDivs(rows.map((r) => r.code), sharesOf);
-  $("#side").innerHTML = `<div class="sec-head"><h2>持倉配置</h2></div>
+  $("#side").innerHTML = `<div class="pn p-more"><div class="sec-head"><h2>持倉配置</h2></div>
     ${priced.length ? `<div class="alloc" role="img" aria-label="市值配置：${priced.map((r) => `${r.code} ${(r.mv / tot.mv * 100).toFixed(1)}%`).join("，")}">
         ${priced.map((r, i) => `<span style="width:${(r.mv / tot.mv * 100).toFixed(2)}%;background:${PALETTE[i % PALETTE.length]}"></span>`).join("")}</div>
       <ul class="alloc-legend">${priced.map((r, i) => `<li><i style="background:${PALETTE[i % PALETTE.length]}"></i>${esc(r.code)} <span class="num">${(r.mv / tot.mv * 100).toFixed(1)}%</span></li>`).join("")}</ul>`
@@ -1861,10 +1934,10 @@ function renderLots(p, prevPrices = {}) {
       <span class="amt ${x.pending ? "" : "up"}">${x.pending ? `<button type="button" data-divfix="${esc(x.code)}@${esc(x.e.date)}">確認金額</button>` : fmtSigned(x.net)}</span>
       <span class="note">${x.pending ? `權息合計 ${x.e.total ?? "?"}，現金部分需確認` : `${fmtCash(x.cash)} 元/股 = ${fmtInt(x.gross)}${x.nhi ? ` − 健保 ${fmtInt(x.nhi)}` : ""}${x.fee ? ` − 匯費 ${fmtInt(x.fee)}` : ""}`}
         ・<button type="button" data-divfix="${esc(x.code)}@${esc(x.e.date)}">修改</button></span></li>`).join("")}</ul>`
-      : `<p class="chip">${divBusy ? "更新中…" : "持有期間尚無除息紀錄。"}</p>`}`}
+      : `<p class="chip">${divBusy ? "更新中…" : "持有期間尚無除息紀錄。"}</p>`}${histDown() ? `<p class="chip">配息資料要在電腦開著代理時才會更新。</p>` : ""}`}
     <div class="sec-head"><h2>每日總損益快照</h2></div>
     ${lineChart([{ pts: (state.snapshots[p.id] || []).map((s) => ({ x: s.d, y: s.net })), color: "auto", label: "總損益" }],
-      { fmt: fmtSigned, tick: (v) => Math.abs(v) >= 10000 ? `${+(v / 10000).toFixed(1)} 萬` : fmtInt(v), empty: "取得報價後，每個交易日會自動記錄一筆快照；累積兩天以上就會出現走勢。" })}`;
+      { fmt: fmtSigned, tick: (v) => Math.abs(v) >= 10000 ? `${+(v / 10000).toFixed(1)} 萬` : fmtInt(v), empty: "取得報價後，每個交易日會自動記錄一筆快照；累積兩天以上就會出現走勢。" })}</div>`;
 }
 function holdingDetail(r) {
   const al = state.alerts[r.code];
@@ -1878,11 +1951,12 @@ function holdingDetail(r) {
       <span class="acts"><button class="btn icon sm ghost" type="button" data-edit="${esc(l.id)}" aria-label="編輯 ${esc(l.code)} ${esc(l.date)} 買進"><svg class="i"><use href="#i-edit"/></svg></button>
         <button class="btn icon sm ghost" type="button" data-del="${esc(l.id)}" aria-label="刪除 ${esc(l.code)} ${esc(l.date)} 買進"><svg class="i"><use href="#i-trash"/></svg></button></span></li>`;
   }).join("");
-  return `<ul class="lot-list"><h3>未沖銷批次（FIFO）</h3>${lots}${detail}</ul>
-    <div class="links"><button class="btn sm" type="button" data-act="sell" data-code="${esc(r.code)}"><svg class="i"><use href="#i-minus"/></svg>賣出</button>
+  return `<div class="links"><button class="btn sm" type="button" data-act="sell" data-code="${esc(r.code)}"><svg class="i"><use href="#i-minus"/></svg>賣出</button>
       <button class="btn sm${al ? " on" : ""}" type="button" data-alert="${esc(r.code)}"><svg class="i"><use href="#i-bell"/></svg>${al ? `停利 ${al.tp ? fmtPrice(al.tp) : "—"}／停損 ${al.sl ? fmtPrice(al.sl) : "—"}` : "設定停利停損"}</button>
       <button class="btn sm" type="button" data-mktopen="${esc(r.code)}"><svg class="i"><use href="#i-search"/></svg>看 K 線</button>
-      ${stockLinks(r.code)}</div>`;
+      ${r.kind === "manual" || r.kind === "none" ? "" : `<button class="btn sm ghost" type="button" data-manual="${esc(r.code)}">手動輸入現價</button>`}
+      ${stockLinks(r.code)}</div>
+    <ul class="lot-list"><h3>未沖銷批次（FIFO）</h3>${lots}${detail}</ul>`;
 }
 function lotItem(l, removed) {
   const fee = lotBuyFee(l);
@@ -1900,7 +1974,7 @@ function renderStrategy(s, prevPrices = {}) {
     $("#wall").innerHTML = `<h2 class="wall-cap">模型月度名單・紙上模擬<span>尚無期別</span></h2>
       <div class="wall-body"><p style="margin:0;max-width:60ch">每月底把模型輸出的推薦清單（含新進／續抱）匯入成一期。系統以等權百分比記帳：進場日收盤買進、下一期進場日收盤結算，含期間配息、扣除換股成本後與 0050（含息）比較，並依你在設定填寫的投資計畫追蹤紙上模擬與停止條件。</p>
       <div class="wall-actions"><button class="btn primary" type="button" data-act="list"><svg class="i"><use href="#i-list"/></svg>匯入第一期名單</button></div></div>`;
-    $("#mainList").innerHTML = ""; $("#side").innerHTML = "";
+    $("#mainList").innerHTML = ""; $("#side").innerHTML = ""; $("#panes").innerHTML = "";
     return;
   }
   const { out, icRun, months } = strategySeries(s);
@@ -1927,7 +2001,6 @@ function renderStrategy(s, prevPrices = {}) {
   $("#wall").innerHTML = `
     <h2 class="wall-cap">第 ${vi + 1} 期・${holdMonth(v.p)}・模型淨報酬<span>${live ? "進行中" : "已結算"}</span></h2>
     <div class="wall-body">
-    <p class="wall-sub">${mmdd(v.p.signal)} 訊號 → ${mmdd(v.entryDate || v.p.entry)} 收盤進場${v.closed ? ` → ${mmdd(v.endDate)} 收盤結算` : "，以即時價計算"}・含配息 ${fmtPct(v.divContrib)}・已扣換股成本 ${fmtPct(v.cost)}${live && finite(v.liquidate) ? `・若現在全部出清 ${fmtPct(v.liquidate)}` : ""}</p>
     <div class="big ${tone(v.net)}">${finite(v.net) ? `${tri(v.net)}<span>${fmtPct(v.net)}</span><span class="cur">${fmtSigned(v.net * s.capital)} 元</span>` : "<span>—</span>"}</div>
     <dl class="facts">
       <div><dt>0050 同期（含息${v.benchOverride ? "・覆寫" : ""}）</dt><dd class="${tone(v.bench)}">${fmtPct(v.bench)}</dd></div>
@@ -1935,6 +2008,7 @@ function renderStrategy(s, prevPrices = {}) {
       <div><dt>累積・模型（扣成本）</dt><dd class="${tone(cur.cumModel)}">${fmtPct(cur.cumModel, 1)}</dd>${grow(cur.cumModel)}</div>
       <div><dt>累積・0050</dt><dd class="${tone(cur.cumBench)}">${fmtPct(cur.cumBench, 1)}</dd>${grow(cur.cumBench)}</div>
     </dl>
+    <p class="wall-sub" style="margin-top:var(--s3)">${mmdd(v.p.signal)} 訊號 → ${mmdd(v.entryDate || v.p.entry)} 收盤進場${v.closed ? ` → ${mmdd(v.endDate)} 收盤結算` : "，以即時價計算"}・含配息 ${fmtPct(v.divContrib)}・已扣換股成本 ${fmtPct(v.cost)}${live && finite(v.liquidate) ? `・若現在全部出清 ${fmtPct(v.liquidate)}` : ""}</p>
     ${gates.length ? `<ul class="gates" aria-label="驗收關卡">${gates.join("")}</ul>` : ""}
     <div class="wall-actions">
       <button class="btn primary" type="button" data-act="list"><svg class="i"><use href="#i-list"/></svg>匯入本月名單</button>
@@ -1948,7 +2022,8 @@ function renderStrategy(s, prevPrices = {}) {
     ${v.missing ? note(`${v.missing} 檔缺少價格，未計入本期報酬。${v.closed ? (histDown() ? histHint() + "。" : "期末收盤價補抓中。") : proxyOk === false || noApi() ? proxyHint() + "。" : "可點該檔現價手動輸入。"}`) : ""}
     </div>`;
 
-  let html = `<div class="sec-head"><h2>各期名單</h2></div>
+  renderPanes([["hold", "名單"], ["mid", "績效"], ["more", "紀錄"]]);
+  let html = `<div class="pn p-hold"><div class="sec-head"><h2>各期名單</h2></div>
     <div class="periods" role="group" aria-label="選擇期別">${out.map((r, i) => `<button class="per" type="button" data-view="${i}" aria-pressed="${i === vi}">
       第 ${i + 1} 期${r.closed ? "" : '<span class="live-dot" aria-label="進行中"></span>'}<small>${holdMonth(r.p)}・<span class="num ${tone(r.net)}">${fmtPct(r.net, 1)}</span></small></button>`).join("")}</div>`;
   const newN = v.rows.filter((r) => r.status === "新進").length;
@@ -1973,7 +2048,7 @@ function renderStrategy(s, prevPrices = {}) {
     const stHtml = `<span class="st ${r.status === "新進" ? "new" : "hold"}">${r.status}</span>`;
     html += `<tr class="h-row">
       <td class="c-hide num"><span class="rank">${r.rank ?? "—"}</span></td>
-      <td class="c-sym"><div class="sym"><b>${esc(r.code)}</b><span class="nm">${esc(r.name)}</span></div></td>
+      <td class="c-sym"><div class="sym"><button class="lnk" type="button" data-mktopen="${esc(r.code)}" aria-label="看 ${esc(r.code)} ${esc(r.name)} K 線"><b>${esc(r.code)}</b><span class="nm">${esc(r.name)}</span></button></div></td>
       <td class="c-meta num">${stHtml} ${segs(`<span class="rank">#${r.rank ?? "—"}</span> ${esc(r.ind)}`, `進 ${fmtPrice(r.entry)}${r.entryKind === "signal" ? "*" : ""}`, r.div && `息 ${fmtCash(r.div)}`, r.shares != null && `${fmtInt(r.shares)} 股`, r.splitUp !== 1 && "期間有分割，報酬已還原")}</td>
       <td class="c-hide l">${esc(r.ind) || "—"}</td>
       <td class="c-hide l">${stHtml}</td>
@@ -1989,7 +2064,7 @@ function renderStrategy(s, prevPrices = {}) {
   html += `</tbody></table>`;
   html += `<dl class="swap"><div><dt>買進</dt><dd>${v.rows.filter((r) => r.isNew).map((r) => `<span>${esc(r.code)} ${esc(r.name)}</span>`).join("") || "<span>—</span>"}</dd></div>
     <div><dt>賣出</dt><dd>${v.exits.map((h) => `<span class="out">${esc(h.code)} ${esc(h.name)}</span>`).join("") || `<span>${vi ? "—" : "首期全部視為新買進"}</span>`}</dd></div></dl>
-    <p class="chip">成本＝新進 ${fmtPct(v.buys)}＋出清 ${fmtPct(v.sells)}（手續費 ${(BASE_FEE * s.feeDisc / 10 * 100).toFixed(4)}%、證交稅、單邊滑價 ${(s.slip * 100).toFixed(2)}%）。續抱股不重新調回等權。「N 股」為模擬資金 ${fmtInt(s.capital)} 元等權配置可買的零股數。</p>`;
+    <p class="chip">成本＝新進 ${fmtPct(v.buys)}＋出清 ${fmtPct(v.sells)}（手續費 ${(BASE_FEE * s.feeDisc / 10 * 100).toFixed(4)}%、證交稅、單邊滑價 ${(s.slip * 100).toFixed(2)}%）。續抱股不重新調回等權。「N 股」為模擬資金 ${fmtInt(s.capital)} 元等權配置可買的零股數。</p></div>`;
   $("#mainList").innerHTML = html;
 
   // 側欄：累積報酬圖＋回撤圖＋績效指標
@@ -2011,7 +2086,7 @@ function renderStrategy(s, prevPrices = {}) {
   for (const r of v.rows) inds.set(r.ind || "未分類", (inds.get(r.ind || "未分類") || 0) + 1);
   const indRows = [...inds].sort((a, b) => b[1] - a[1]);
   const cap = plan().indCap, indScale = cap ?? Math.max(1, ...indRows.map((r) => r[1]));
-  $("#side").innerHTML = `<div class="sec-head"><h2>模型 vs 0050</h2></div>
+  $("#side").innerHTML = `<div class="pn p-mid"><div class="sec-head"><h2>模型 vs 0050</h2></div>
     <h3 class="chart-h">累積報酬<span>每週收盤＋每期期末・含配息・模型已扣換股成本</span></h3>
     ${lead}
     ${lineChart(cumSeries, { fmt: pct, tick: pctTick, bounds, extra: perTip, empty: "至少需要一期有報酬才會畫出走勢。" })}
@@ -2030,7 +2105,7 @@ function renderStrategy(s, prevPrices = {}) {
         <tr><th scope="row">月勝率</th><td class="num" colspan="2">${st.winN ? `${st.win} / ${st.winN}（${Math.round(st.win / st.winN * 100)}%）` : "尚無結算月份"}</td></tr>
       </tbody></table>
     <p class="chip">表中最大回撤以每期期末淨值計算（與計畫書相同），圖上另含期中每週收盤，所以圖可能比表更深；進行中的一期以即時價計入。</p>
-    <div class="sec-head"><h2>月度紀錄</h2></div>
+    </div><div class="pn p-more"><div class="sec-head"><h2>月度紀錄</h2></div>
     <table class="log"><caption class="sr">各期模型淨報酬、0050 報酬與 Rank IC</caption>
       <thead><tr><th scope="col">持有月份</th><th scope="col">模型</th><th scope="col">0050</th><th scope="col">超額</th><th scope="col">IC</th></tr></thead>
       <tbody>${out.map((r) => `<tr><td>${+r.p.entry.slice(5, 7)} 月${r.closed ? "" : "＊"}</td>
@@ -2041,7 +2116,7 @@ function renderStrategy(s, prevPrices = {}) {
     ${up.length ? `<div class="sec-head"><h2>即將除息（本期持股＋0050）</h2></div><ul class="divs">${up.map((x) => `<li><span class="d">${mmdd(x.e.date)}</span><span>${esc(x.code)} ${x.e.kind}</span><span class="amt">${x.cash != null ? `${fmtCash(x.cash)} 元` : "待公告"}</span></li>`).join("")}</ul>` : ""}
     <div class="sec-head"><h2>第 ${vi + 1} 期產業分布</h2></div>
     <ul class="ind">${indRows.map(([n, c]) => { const atCap = cap != null && c >= cap; return `<li class="${atCap ? "cap" : ""}"><span class="nm">${esc(n)}</span><span class="bar"><i style="width:${Math.min(1, c / indScale) * 100}%"></i></span><span class="num">${c}${atCap ? "<span class='sr'>，已達上限</span>" : ""}</span></li>`; }).join("")}</ul>
-    ${cap != null ? `<p class="chip">琥珀色＝已達同產業 ${cap} 檔上限。</p>` : ""}`;
+    ${cap != null ? `<p class="chip">琥珀色＝已達同產業 ${cap} 檔上限。</p>` : ""}</div>`;
 }
 
 /** 折線圖（SVG，置於固定比例容器中）。series: [{pts:[{x,y}], color, label, dash}] */
@@ -2184,7 +2259,16 @@ function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = fal
 function openDlg(d) { d.showModal(); }
 document.addEventListener("click", (e) => {
   const t = e.target.closest("button,[data-pid]");
-  if (!t) return;
+  if (!t) {   // 點持股那一列的任何地方都能展開
+    const row = e.target.closest("tr[data-row]");
+    if (row && !String(getSelection())) row.querySelector("[data-exp]").click();
+    return;
+  }
+  if (t.dataset.pane) {
+    pane = t.dataset.pane; render(); $(`[data-pane="${pane}"]`)?.focus({ preventScroll: true });
+    const y = $("#panes").offsetTop - 57; if (scrollY > y) scrollTo(0, y); return;
+  }
+  if (t.hasAttribute("data-setopen")) return openSettings(t.dataset.setopen);
   if (t.matches("[data-close]")) return t.closest("dialog").close();
   if (t.matches("[data-refresh]")) return refreshQuotes();
   if (t.dataset.act === "add") return openLot(null);
@@ -2212,7 +2296,7 @@ document.addEventListener("click", (e) => {
   if (t.hasAttribute("data-mkthome")) return goHome();
   if (t.matches("[data-star],[data-wdel],[data-wmove],[data-wsort],[data-wedit],[data-whold]")) return watchClick(t);
   if (t.hasAttribute("data-mktclear")) { mkt.recent = []; saveMkt(); renderMarket(); return; }
-  if (t.id === "addPf") return openPf();
+  if (t.id === "addPf" || t.id === "addPf2") return openPf();
   if (t.dataset.delpf) return deletePf(t.dataset.delpf);
   if (t.id === "askNotif") return askNotif();
   if (t.dataset.sort) {
@@ -2258,31 +2342,19 @@ $("#tabs").addEventListener("keydown", (e) => {
   e.preventDefault();
   const id = tabs[n].id; tabs[n].click(); document.getElementById(id)?.focus();
 });
-$("#refreshBtn").addEventListener("click", () => refreshQuotes());
 $("#feedBtn").addEventListener("click", () => refreshQuotes());
-$("#settingsBtn").addEventListener("click", openSettings);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - lastFetch > REFRESH_MS && marketOpen()) refreshQuotes({ silent: true }); });
 addEventListener("online", () => { renderFeed(); refreshQuotes({ silent: true }); });
 addEventListener("offline", renderFeed);
 
 /* ---- 配色 ---- */
-const THEMES = { system: ["跟隨系統", "i-auto"], light: ["明亮", "i-sun"], dark: ["深色", "i-moon"] };
 const mqLight = matchMedia("(prefers-color-scheme: light)");
 function applyTheme() {
   const pref = state.settings.theme;
   const dark = pref === "dark" || (pref === "system" && !mqLight.matches);
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   $("#themeColor").content = dark ? "#070B14" : "#FFFFFF";
-  const [label, icon] = THEMES[pref];
-  $("#themeBtn").setAttribute("aria-label", `配色：${label}（點擊切換）`);
-  $("#themeBtn").title = `配色：${label}`;
-  $("#themeBtn use").setAttribute("href", "#" + icon);
 }
-$("#themeBtn").addEventListener("click", () => {
-  const order = ["system", "light", "dark"];
-  state.settings.theme = order[(order.indexOf(state.settings.theme) + 1) % 3];
-  save(); applyTheme(); toast(`配色：${THEMES[state.settings.theme][0]}`);
-});
 mqLight.addEventListener("change", applyTheme);
 
 function setRec(kind, id, patch) {
@@ -2314,7 +2386,9 @@ pfF.addEventListener("submit", (e) => {
   if (kind === "strategy" && !(cap >= 1000 && slip >= 0 && slip <= 0.02)) { $("#pfErr").textContent = "模擬資金需 ≥ 1000，滑價需介於 0% 到 2%"; return; }
   const p = kind === "strategy" ? { id: uid(), type: "strategy", name: name.slice(0, 30), capital: cap, slip, feeDisc: 10, periods: [] }
     : { id: uid(), type: "lots", name: name.slice(0, 30), lots: [], sells: [] };
-  state.portfolios.push(p); state.activeId = p.id; save(); $("#pfDlg").close(); render();
+  state.portfolios.push(p); state.activeId = p.id; save(); $("#pfDlg").close();
+  if (view !== "pf") { view = "pf"; history.replaceState(null, "", location.pathname + location.search); }
+  render();
   if (kind === "strategy") openList();
 });
 
@@ -2689,24 +2763,37 @@ $("#perDelete").addEventListener("click", () => {
 });
 
 /* ---- 設定 ---- */
-function openSettings() {
+/** 打開設定頁；sec 指定要展開的項目 */
+function openSettings(sec) {
+  if (view !== "set") { view = "set"; history.pushState(null, "", "#settings"); render(); }
+  fillSettings(); scrollTo(0, 0);
+  const el = sec && $("#set-" + sec);
+  if (el) { el.open = true; el.scrollIntoView({ block: "nearest" }); }
+}
+/** 收合時也看得到目前的設定值 */
+function setSums() {
+  const s = state.settings, pc = (v) => +(v * 100).toFixed(3) + "%", n = Object.values(s.plan).filter((v) => v != null).length;
+  for (const [k, v] of Object.entries({ pf: state.portfolios.map((p) => p.name).join("、"),
+    fee: `${s.discount === 10 ? "無折扣" : s.discount + " 折"}・最低 ${s.minFee}／零股 ${s.minFeeOdd} 元`, tax: `股票 ${pc(s.taxStock)}・ETF ${pc(s.taxEtf)}`,
+    div: s.divOn ? `自動計入・匯費 ${s.divFee} 元` : "不計入", plan: n ? `已填 ${n} 項` : "未填寫", api: s.apiBase ? "已設定" : isLocalHost() ? "使用本機代理" : "未設定" })) $("#sum-" + k).textContent = v;
+}
+function fillSettings() {
   const s = state.settings;
-  $("#setForm").theme.value = s.theme;
+  $("#setForm").theme.value = s.theme; setSums(); clearSetErr();
   $("#sDisc").value = s.discount; $("#sMin").value = s.minFee; $("#sMinOdd").value = s.minFeeOdd;
   $("#sTaxS").value = +(s.taxStock * 100).toFixed(3); $("#sTaxE").value = +(s.taxEtf * 100).toFixed(3); $("#sTaxD").value = +(s.taxDay * 100).toFixed(3);
   $("#sDivOn").checked = s.divOn; $("#sDivFee").value = s.divFee; $("#sNhi").checked = s.nhi;
-  $("#sAuto").checked = s.autoRefresh; $("#sName").checked = mkt.nameOn; $("#sNameRow").hidden = !isPhone; $("#setErr").textContent = "";
+  $("#sAuto").checked = s.autoRefresh; $("#sName").checked = mkt.nameOn; $("#sNameRow").hidden = !isPhone;
   $("#sApi").value = s.apiBase; $("#sKey").value = s.apiKey; $("#apiTestOut").textContent = "";
   document.querySelectorAll("[data-plan]").forEach((el) => (el.value = s.plan[el.dataset.plan] ?? ""));
   $("#pfList").innerHTML = state.portfolios.map((p) => `<li data-id="${esc(p.id)}">
-      <label class="sr" for="pf-${esc(p.id)}">組合名稱</label>
-      <input id="pf-${esc(p.id)}" value="${esc(p.name)}" maxlength="30">
-      ${p.type === "strategy" ? `<label class="sr" for="cap-${esc(p.id)}">${esc(p.name)} 模擬資金</label>
-        <input id="cap-${esc(p.id)}" data-cap type="number" min="1000" step="1000" value="${p.capital}" style="flex:0 0 7.5em" title="模擬資金（元）">
-        <label class="sr" for="slip-${esc(p.id)}">${esc(p.name)} 單邊滑價 %</label>
-        <input id="slip-${esc(p.id)}" data-slip type="number" min="0" max="2" step="0.01" value="${+(p.slip * 100).toFixed(3)}" style="flex:0 0 4.5em" title="單邊滑價 %">` : ""}
-      <button class="btn icon sm danger" type="button" data-delpf="${esc(p.id)}" aria-label="刪除組合 ${esc(p.name)}" ${state.portfolios.length < 2 ? "disabled" : ""}><svg class="i"><use href="#i-trash"/></svg></button></li>`).join("");
-  openDlg($("#setDlg"));
+      <div class="field"><label for="pf-${esc(p.id)}">${p.type === "strategy" ? "模型月度名單" : "自選買賣"}・名稱</label>
+        <input id="pf-${esc(p.id)}" value="${esc(p.name)}" maxlength="30"></div>
+      <button class="btn icon danger" type="button" data-delpf="${esc(p.id)}" aria-label="刪除組合 ${esc(p.name)}" ${state.portfolios.length < 2 ? "disabled" : ""}><svg class="i"><use href="#i-trash"/></svg></button>
+      ${p.type === "strategy" ? `<div class="grid2"><div class="field"><label for="cap-${esc(p.id)}">模擬資金（元）</label>
+        <input id="cap-${esc(p.id)}" data-cap type="number" inputmode="numeric" min="1000" step="1000" value="${p.capital}"></div>
+        <div class="field"><label for="slip-${esc(p.id)}">單邊滑價 %</label>
+        <input id="slip-${esc(p.id)}" data-slip type="number" inputmode="decimal" min="0" max="2" step="0.01" value="${+(p.slip * 100).toFixed(3)}"></div></div>` : ""}</li>`).join("");
 }
 function deletePf(id) {
   const p = state.portfolios.find((x) => x.id === id);
@@ -2717,32 +2804,40 @@ function deletePf(id) {
   delete state.snapshots[p.id]; delete state.divFetched[p.id];
   if (state.activeId === p.id) state.activeId = state.portfolios[0].id;
   save(); render(); toast(`已刪除組合「${p.name}」`);
-  if ($("#setDlg").open) openSettings();
+  if (view === "set") fillSettings();
 }
-$("#setForm").addEventListener("change", (e) => { if (e.target.name === "theme") { state.settings.theme = e.target.value; applyTheme(); } });
-$("#setForm").addEventListener("submit", (e) => {
-  e.preventDefault();
+function clearSetErr() {
+  $("#setErr").textContent = ""; document.querySelectorAll('#setForm [aria-invalid]').forEach((x) => x.removeAttribute("aria-invalid"));
+}
+$("#setForm").addEventListener("submit", (e) => { e.preventDefault(); document.activeElement?.blur(); });   // Enter＝確認這一格
+$("#setForm").addEventListener("change", applySettings);
+/** 每改一格就檢查並儲存；有錯時在那一格下方說明，整份先不存 */
+function applySettings() {
+  clearSetErr();
   const d = +$("#sDisc").value, m = +$("#sMin").value, mo = +$("#sMinOdd").value;
   const ts = +$("#sTaxS").value / 100, te = +$("#sTaxE").value / 100, td = +$("#sTaxD").value / 100, df = +$("#sDivFee").value;
-  const err = (t) => ($("#setErr").textContent = t);
-  if (!(d >= 0.1 && d <= 10)) return err("折數需介於 0.1 到 10");
-  if (!(m >= 0 && mo >= 0)) return err("最低手續費不可為負");
-  if (![ts, te, td].every((x) => x >= 0 && x <= 0.01)) return err("稅率需介於 0% 到 1%");
-  if (!(df >= 0 && df <= 100)) return err("匯費需介於 0 到 100 元");
+  const err = (el, t) => {
+    el.setAttribute("aria-invalid", "true"); $("#setErr").textContent = t; el.closest(".field").append($("#setErr"));
+    el.closest("details").open = true; toast("尚未儲存：" + t);
+  };
+  if (!(d >= 0.1 && d <= 10)) return err($("#sDisc"), "折數需介於 0.1 到 10");
+  if (!(m >= 0 && mo >= 0)) return err($(m >= 0 ? "#sMinOdd" : "#sMin"), "最低手續費不可為負");
+  for (const [x, id] of [[ts, "#sTaxS"], [te, "#sTaxE"], [td, "#sTaxD"]]) if (!(x >= 0 && x <= 0.01)) return err($(id), "稅率需介於 0% 到 1%");
+  if (!(df >= 0 && df <= 100)) return err($("#sDivFee"), "匯費需介於 0 到 100 元");
   for (const li of document.querySelectorAll("#pfList li")) {
     const cap = li.querySelector("[data-cap]"), slip = li.querySelector("[data-slip]");
-    if (cap && !(+cap.value >= 1000)) return err("模擬資金需 ≥ 1000 元");
-    if (slip && !(+slip.value >= 0 && +slip.value <= 2)) return err("滑價需介於 0% 到 2%");
+    if (cap && !(+cap.value >= 1000)) return err(cap, "模擬資金需 ≥ 1000 元");
+    if (slip && !(+slip.value >= 0 && +slip.value <= 2)) return err(slip, "滑價需介於 0% 到 2%");
   }
   const planVals = {};
   for (const el of document.querySelectorAll("[data-plan]")) {
     const k = el.dataset.plan, [lo, hi] = PLAN_KEYS[k], v = el.value.trim();
     if (v === "") { planVals[k] = null; continue; }
-    if (!(+v >= lo && +v <= hi)) { el.focus(); return err(`「${el.labels[0].textContent}」需介於 ${lo} 到 ${hi}`); }
+    if (!(+v >= lo && +v <= hi)) { return err(el, `「${el.labels[0].textContent}」需介於 ${lo} 到 ${hi}`); }
     planVals[k] = +v;
   }
   const base = cleanBase($("#sApi").value);
-  if (base === null) return err("代理網址需為 https:// 開頭的完整網址");
+  if (base === null) return err($("#sApi"), "代理網址需為 https:// 開頭的完整網址");
   const apiChanged = base !== state.settings.apiBase || $("#sKey").value !== state.settings.apiKey;
   const divWasOff = !state.settings.divOn;
   Object.assign(state.settings, { discount: d, minFee: Math.round(m), minFeeOdd: Math.round(mo), taxStock: ts, taxEtf: te, taxDay: td,
@@ -2755,12 +2850,11 @@ $("#setForm").addEventListener("submit", (e) => {
     const cap = li.querySelector("[data-cap]"), slip = li.querySelector("[data-slip]");
     if (cap) p.capital = +cap.value; if (slip) p.slip = +slip.value / 100;
   });
-  save(); applyTheme(); $("#setDlg").close(); render(); toast("設定已儲存");
+  save(); applyTheme(); render(); setSums(); toast("已儲存");
   if (isPhone && $("#sName").checked !== mkt.nameOn) setNameOn(!mkt.nameOn);
   if (apiChanged) { proxyOk = null; closeMiss = {}; state.divFetched = {}; save(); refreshQuotes(); }
   else if (divWasOff && state.settings.divOn) ensureDividends(true);
-});
-$("#setDlg").addEventListener("close", applyTheme);
+}
 $("#apiTest").addEventListener("click", async () => {
   const out = $("#apiTestOut");
   const base = cleanBase($("#sApi").value);
@@ -2793,7 +2887,7 @@ $("#importFile").addEventListener("change", async (e) => {
     if (!Array.isArray(raw?.watch)) next.watch = state.watch;   // 舊備份沒有自選股：保留目前的
     next.settings.apiKey = state.settings.apiKey; if (!next.settings.apiBase) next.settings.apiBase = state.settings.apiBase;
     if (!confirm(`匯入 ${next.portfolios.length} 個組合並取代目前資料？`)) return;
-    state = next; quotes = { ...state.lastQuotes }; liveCodes = new Set(); save(); applyTheme(); render(); refreshQuotes({ silent: true });
+    state = next; quotes = { ...state.lastQuotes }; liveCodes = new Set(); save(); applyTheme(); render(); if (view === "set") fillSettings(); refreshQuotes({ silent: true });
     toast("匯入完成");
   } catch { toast("匯入失敗：不是有效的備份檔"); }
 });
@@ -2831,10 +2925,18 @@ const kc = { p: "D", n: 60, off: 0, sel: null, code: null, bars: [], events: [] 
 const WATCH_MAX = 30, W_SORT = { my: "自訂", up: "漲幅", down: "跌幅" }, MOVE_BIG = 0.05;
 const mqWide = matchMedia("(min-width:1200px)");   // 寬螢幕清單與個股並排；較窄時分成清單頁與個股頁
 const MKT_KEY = "tw-sim-mkt";   // 最近查詢與代號清單：與持股資料分開，不進匯出備份
-let view = { "#market": "market", "#news": "news" }[location.hash] || "pf";
+const viewOf = () => ({ "#market": "market", "#news": "news", "#settings": "set" })[location.hash] || "pf";
+let view = viewOf();
 const mkt = { sel: "TAIEX", q: {}, daily: {}, at: {}, miss: {}, dErr: {}, hist: {}, hErr: {}, hAt: {}, qErr: null, busy: false, recent: [], names: null, namesAt: 0, nameOn: false,   // nameOn：手機的名稱搜尋開關，各裝置分開記
  
   home: !history.state?.stock, homeY: 0, wsort: "my", wedit: false, spark: {} };
+/** 窄螢幕的組合頁一次看一塊：hold 持股、mid 已實現或績效、more 其他 */
+let pane = "hold";
+function renderPanes(items) {
+  if (!items.some(([k]) => k === pane)) pane = "hold";
+  document.body.dataset.show = pane;
+  $("#panes").innerHTML = items.map(([k, t]) => `<button type="button" data-pane="${k}" aria-pressed="${k === pane}">${t}</button>`).join("");
+}
 /** 目前只顯示清單（窄螢幕的行情首頁），不必抓個股的 K 線與新聞 */
 const listOnly = () => mkt.home && !mqWide.matches;
 try {
@@ -2896,9 +2998,10 @@ function goHome() {
   mkt.home = true; render(); loadMarket({ silent: true }); scrollTo(0, 0);
 }
 addEventListener("popstate", () => {
-  view = { "#market": "market", "#news": "news" }[location.hash] || "pf"; mkt.home = !history.state?.stock;
+  view = viewOf(); mkt.home = !history.state?.stock;
   render(); scrollTo(0, view === "market" && mkt.home ? mkt.homeY : 0);
   if (view === "news") openNews();
+  if (view === "set") fillSettings();
   refreshQuotes({ silent: true });
 });
 mqWide.addEventListener("change", () => { if (view === "market") { renderMarket(); loadMarket({ silent: true }); } });
@@ -3635,7 +3738,8 @@ function renderNews() {
       <ul class="news">${g.list.slice(0, 3).map(newsItem).join("")}</ul></section>`;
   }).join("") + (quiet.length && !left ? `<p class="chip" style="margin-top:var(--s5)">沒有找到新聞：${quiet.map((g) => esc(g.name || g.c)).join("、")}</p>` : "");
   $("#side").innerHTML = `<div class="sec-head" style="margin-top:0"><h2>新聞怎麼選的</h2></div>
-    <p class="chip">標題與連結來自 FinMind，點標題會開啟原媒體網站。論壇、社群和券商文章已排除，轉載的同一則會合併。篩選由程式自動完成，可能漏掉或誤併，內容以原文為準。</p>`;
+    <p class="chip">標題與連結來自 FinMind，點標題會開啟原媒體網站。論壇、社群和券商文章已排除，轉載的同一則會合併。篩選由程式自動完成，可能漏掉或誤併，內容以原文為準。</p>
+    <p class="chip">其他網站：<a href="https://m.cnyes.com/news/cat/headline" target="_blank" rel="noopener noreferrer">鉅亨網頭條</a>・<a href="https://goodinfo.tw/tw/index.asp" target="_blank" rel="noopener noreferrer">Goodinfo</a>・<a href="https://www.moneydj.com/" target="_blank" rel="noopener noreferrer">MoneyDJ</a></p>`;
 }
 
 /* ---- 啟動 ---- */
@@ -3645,6 +3749,7 @@ applyTheme();
 render();
 schedule();
 setupPwa();
+if (view === "set") fillSettings();
 if (view === "market") loadMarket({ silent: true });
 if (view === "news") openNews();
 else if (allCodes().length) refreshQuotes({ silent: true }); else ensureBackground();
