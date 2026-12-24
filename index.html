@@ -682,13 +682,17 @@ fieldset.group legend{font-size:13px;font-weight:700;color:var(--mute);padding:0
           <li>模型名單的一期在「期別設定 → 刪除此期」，整個組合在「組合」頁按上方的「刪除此組合」。這兩種無法復原，建議先匯出備份。</li>
         </ul></section>
       <section><h3>停利停損通知</h3>
-        <p>展開持股，按鈴鐺按鈕設定停利價和停損價，並允許瀏覽器通知。價格碰到時通知一次，回落 1% 後才會再次提醒。</p></section>
+        <p>展開持股，按鈴鐺按鈕設定停利價和停損價，並允許瀏覽器通知。價格碰到時通知一次，回落 1% 後才會再次提醒。</p>
+        <p>盤中每 15 秒檢查一次，停在哪一頁都可以；電腦把網頁放在背景時約每分鐘一次。<b>網頁關掉、手機切到別的 App 或鎖定螢幕時不會檢查</b>，重要的價位請同時在券商 App 設定。關閉「自動更新」也會停止檢查。</p></section>
+      <section><h3>股票分割</h3>
+        <p>持有期間遇到分割或反分割（例如 0050 在 2025/6/18 一股變四股），股數、均價、配息和停利停損價會自動換算，你的買進紀錄保留原樣，展開持股可以看到換算後的數字。</p>
+        <p>如果你已經自己改成分割後的股數，程式會比對成交當天的股價，不會重複換算。沒填買進日期的紀錄不換算。減資和配股不會自動處理，請自行修改紀錄。</p></section>
       <section><h3>配息</h3>
         <p>依除息日前一天的持股自動計入，扣匯費，單筆滿 2 萬元另扣二代健保。上市的「權息」只公布合計，需要你填入現金部分。</p></section>
       <section><h3>模型月度名單</h3>
         <p>按「＋ 新組合」選「模型月度名單」，每月按「匯入本月名單」貼上或選 CSV。紙上模擬期、停止條件等參數在「設定 → 投資計畫」填寫。</p></section>
       <section><h3>行情查詢</h3>
-        <p>點「行情」，固定顯示加權指數、櫃買指數、0050 和台積電。要看其他股票，在搜尋框輸入代號或公司名稱；查過的會留在「最近查詢」。名稱搜尋需要電腦代理，手機請輸入代號。</p></section>
+        <p>點「行情」，固定顯示加權指數、櫃買指數、0050 和台積電。要看其他股票，在搜尋框輸入代號或公司名稱；查過的會留在「最近查詢」。可以只打名稱的一部分，從建議清單挑選；股票清單每週自動下載一次，約 0.6 MB。</p></section>
       <section><h3>自選股</h3>
         <ul>
           <li><b>加入</b>：查一檔股票，按名稱右邊的「加入自選」（手機是「☆ 自選」），再按一次就移除。清單空的時候，也可以按「加入我的持股」一次加完。最多 30 檔。</li>
@@ -746,7 +750,7 @@ fieldset.group legend{font-size:13px;font-weight:700;color:var(--mute);padding:0
         <div class="field"><label for="aSl">停損價（跌到 ≤）</label><input id="aSl" type="number" inputmode="decimal" min="0.01" step="0.01">
           <div class="quick" data-quick="aSl"><button class="btn sm" type="button" data-pct="-0.05">−5%</button><button class="btn sm" type="button" data-pct="-0.08">−8%</button><button class="btn sm" type="button" data-pct="-0.1">−10%</button></div></div>
       </div>
-      <p class="hint chip" style="margin:0">百分比按鈕以持股均價計算。網頁開著（或安裝成 App 在背景）且有報價更新時才會檢查；觸發後要回落約 1% 才會再次通知。</p>
+      <p class="hint chip" style="margin:0">百分比按鈕以持股均價計算。<b>網頁要開著才會檢查</b>，關掉就不會通知；手機切到別的 App 或鎖定螢幕時也會停止。觸發後要回落約 1% 才會再次通知。</p>
       <div class="notice" id="notifState"></div>
       <p class="err" id="alertErr" role="alert"></p>
     </div>
@@ -936,6 +940,7 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const BASE_FEE = 0.001425;
 const NHI_RATE = 0.0211, NHI_MIN = 20000;
 const REFRESH_MS = 15000;
+let lastTry = 0;   // 上次嘗試更新持股報價的時間
 const BENCH = "0050";
 /** 投資計畫參數由使用者在設定填寫（未填＝不顯示該關卡、不檢查），程式內不放預設值 */
 const PLAN_KEYS = { paper: [1, 120], eval: [1, 240], stopGap: [1, 100], worstGap: [0, 100], stopIc: [1, 120], indCap: [1, 50] };
@@ -1001,7 +1006,8 @@ const defaults = () => ({
   divs: {},            // code -> [{ date, cash|null, total, kind, status, market }]
   divOverride: {},     // 'code@date' -> 每股現金（使用者確認）
   divFetched: {},      // portfolioId -> 上次抓取時間
-  alerts: {},          // code -> { tp, sl, tpFired, slFired }
+  alerts: {},          // code -> { tp, sl, tpFired, slFired, at }，at 是設定日，遇到分割時換算用
+  splits: { at: 0, list: {} },   // code -> [{ date, k }]，k：分割後 1 股變幾股
   watch: [],           // 自選股代號，依使用者排的順序
 });
 function sanitize(raw) {
@@ -1019,6 +1025,7 @@ function sanitize(raw) {
   };
   const code = (c) => String(c || "").trim().toUpperCase();
   const pos = (v) => finite(+v) && +v > 0;
+  const postOf = (v) => v === "" || DATE_RE.test(v) ? v : undefined;
   if (Array.isArray(raw.portfolios) && raw.portfolios.length) {
     d.portfolios = raw.portfolios.slice(0, 30).map((p) => {
       const base = { id: typeof p.id === "string" ? p.id.slice(0, 40) : uid(), name: String(p.name || "未命名組合").slice(0, 30) };
@@ -1043,12 +1050,12 @@ function sanitize(raw) {
           id: typeof l.id === "string" ? l.id.slice(0, 40) : uid(), code: code(l.code), name: String(l.name || "").slice(0, 40),
           date: DATE_RE.test(l.date) ? l.date : "", shares: Math.floor(+l.shares), price: +l.price,
           fee: l.fee !== null && l.fee !== "" && finite(+l.fee) && +l.fee >= 0 ? Math.round(+l.fee) : null,
-          tax: [0, 0.001, 0.003].includes(l.tax) ? l.tax : null, removed: l.removed === true,
+          tax: [0, 0.001, 0.003].includes(l.tax) ? l.tax : null, removed: l.removed === true, post: postOf(l.post),
         })),
         sells: (Array.isArray(p.sells) ? p.sells : []).slice(0, 1000).filter((x) => CODE_RE.test(code(x.code)) && DATE_RE.test(x.date) && pos(x.shares) && pos(x.price)).map((x) => ({
           id: typeof x.id === "string" ? x.id.slice(0, 40) : uid(), code: code(x.code), date: x.date, shares: Math.floor(+x.shares), price: +x.price,
           fee: x.fee !== null && x.fee !== "" && finite(+x.fee) && +x.fee >= 0 ? Math.round(+x.fee) : null,
-          dayTrade: x.dayTrade === true, removed: x.removed === true,
+          dayTrade: x.dayTrade === true, removed: x.removed === true, post: postOf(x.post),
         })),
       };
     });
@@ -1073,8 +1080,10 @@ function sanitize(raw) {
   for (const [c, a] of Object.entries(raw.alerts || {})) {
     if (!CODE_RE.test(c) || !a) continue;
     const tp = finite(a.tp) && a.tp > 0 ? a.tp : null, sl = finite(a.sl) && a.sl > 0 ? a.sl : null;
-    if (tp || sl) d.alerts[c] = { tp, sl, tpFired: a.tpFired === true, slFired: a.slFired === true };
+    if (tp || sl) d.alerts[c] = { tp, sl, tpFired: a.tpFired === true, slFired: a.slFired === true, at: DATE_RE.test(a.at) ? a.at : todayStr() };
   }
+  if (finite(raw.splits?.at)) d.splits.at = raw.splits.at;
+  for (const [c, arr] of Object.entries(raw.splits?.list || {})) if (CODE_RE.test(c) && Array.isArray(arr)) d.splits.list[c] = arr.filter((x) => DATE_RE.test(x?.date) && finite(x.k) && x.k > 0).map((x) => ({ date: x.date, k: x.k }));
   if (Array.isArray(raw.watch)) d.watch = [...new Set(raw.watch)].filter((c) => typeof c === "string" && CODE_RE.test(c) && !isIndex(c)).slice(0, WATCH_MAX);
   return d;
 }
@@ -1128,43 +1137,73 @@ function divNet(gross) {
 /* ====================================================================
  * 4c. 自選買賣：先進先出帳本（純函式）
  * ==================================================================== */
+/* 股票分割：買賣紀錄保留原樣，計算時才換算。
+ * 紀錄的 post 表示數字已反映到哪一天的分割（""＝當時的原始數字）；還沒判斷或沒填日期的，當作已是目前的數字，不換算。 */
+const splitsOf = (code) => state.splits.list[code] || [];
+/** from 之後、到 to 為止（含）的分割，合計 1 股變幾股 */
+const splitK = (code, from, to) => splitsOf(code).reduce((k, x) => (x.date > from && x.date <= to ? k * x.k : k), 1);
+/** 紀錄數字與成交當時的倍數差 */
+const recK = (r) => splitK(r.code, r.date || "", r.date && r.post !== undefined ? r.post : "9999");
+/** 一筆紀錄的股數換成 date 當天的基準 */
+const sharesAt = (r, date) => r.shares / recK(r) * splitK(r.code, r.date || "", date);
+const isoOf = (d) => (d ? `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}` : "");
+/** 目前價格是哪一天的：分割後還沒有新報價時，股數也先維持分割前，市值才對得上 */
+const priceDay = (code) => (!state.manual[code] && isoOf(quotes[code]?.date)) || todayStr();
+const EPS = 1e-6;
 function ledger(p) {
   const codes = new Map();
   const get = (code) => codes.get(code) || codes.set(code, { code, name: "", open: [], realized: [], divs: [], buys: [], sells: [], issues: [] }).get(code);
   const ev = [
     ...p.lots.filter((l) => !l.removed).map((l) => ({ t: "b", d: l.date || "0000-00-00", r: l })),
     ...(p.sells || []).filter((s) => !s.removed).map((s) => ({ t: "s", d: s.date, r: s })),
-  ].sort((a, b) => a.d.localeCompare(b.d) || (a.t === "b" ? -1 : 1));
+  ];
+  for (const code of new Set(ev.map((e) => e.r.code))) {
+    if (!splitsOf(code).length) continue;
+    const upTo = ev.reduce((m, e) => (e.r.code === code && e.d > m ? e.d : m), priceDay(code));
+    for (const x of splitsOf(code)) if (x.date <= upTo) ev.push({ t: "x", d: x.date, k: x.k, r: { code } });
+  }
+  const rank = { x: 0, b: 1, s: 2 };
+  ev.sort((a, b) => a.d.localeCompare(b.d) || rank[a.t] - rank[b.t]);
   for (const e of ev) {
     const c = get(e.r.code);
     c.name = quotes[e.r.code]?.name || c.name || e.r.name || "";
     if (e.t === "b") {
       const fee = lotBuyFee(e.r);
       c.buys.push(e.r);
-      c.open.push({ lot: e.r, left: e.r.shares, unit: e.r.price + fee / e.r.shares });
+      const k = recK(e.r), n = e.r.shares / k;
+      c.open.push({ lot: e.r, left: n, full: n, px: e.r.price * k, unit: e.r.price * k + fee / n });
+      continue;
+    }
+    if (e.t === "x") {   // 不足一股的部分捨去，成本不變
+      for (const o of c.open) {
+        const n = Math.floor(o.left * e.k + EPS), f = n ? o.left / n : 0;
+        o.left = n; o.full = Math.floor(o.full * e.k + EPS); o.px *= f; o.unit *= f;
+      }
+      c.open = c.open.filter((o) => o.left > 0);
       continue;
     }
     const s = e.r; c.sells.push(s);
     const rate = s.dayTrade && !isEtf(s.code) ? state.settings.taxDay : (c.open[0]?.lot.tax ?? defaultTax(s.code));
-    let need = s.shares, cost = 0, matched = 0;
-    while (need > 0 && c.open.length) {
+    let need = s.shares / recK(s), cost = 0;
+    while (need > EPS && c.open.length) {
       const o = c.open[0], take = Math.min(need, o.left);
-      cost += take * o.unit; matched += take; o.left -= take; need -= take;
-      if (o.left === 0) c.open.shift();
+      cost += take * o.unit; o.left -= take; need -= take;
+      if (o.left < EPS) c.open.shift();
     }
     const amount = s.price * s.shares;
     const fee = s.fee ?? orderFee(s.price, s.shares);
     const tax = Math.floor(amount * rate);
-    c.realized.push({ sell: s, amount, fee, tax, cost, rate, pl: amount - fee - tax - cost, oversold: need > 0 ? need : 0 });
-    if (need > 0) c.issues.push(`${s.date} 賣出 ${fmtInt(s.shares)} 股，超過當時持股 ${fmtInt(need)} 股`);
+    c.realized.push({ sell: s, amount, fee, tax, cost, rate, pl: amount - fee - tax - cost, oversold: need > EPS ? need : 0 });
+    if (need > EPS) c.issues.push(`${s.date} 賣出 ${fmtInt(s.shares)} 股，超過當時持股 ${fmtInt(need)} 股`);
   }
   // 配息：除息日前一天收盤時的持股（以交易日期 < 除息日計）
   const today = todayStr();
   for (const c of codes.values()) {
     for (const e of divEventsOf(c.code)) {
       if (e.status !== "done" || e.date > today) continue;
-      const held = c.buys.filter((b) => (b.date || "") < e.date).reduce((a, b) => a + b.shares, 0)
-        - c.sells.filter((s) => s.date < e.date).reduce((a, s) => a + s.shares, 0);
+      const eve = addDays(e.date, -1);
+      const held = Math.floor(c.buys.filter((b) => (b.date || "") < e.date).reduce((a, b) => a + sharesAt(b, eve), 0)
+        - c.sells.filter((s) => s.date < e.date).reduce((a, s) => a + sharesAt(s, eve), 0) + EPS);
       if (held <= 0) continue;
       const cash = divCash(c.code, e);
       const gross = cash != null ? Math.floor(held * cash) : null;
@@ -1184,9 +1223,9 @@ function computeHoldings(p) {
     investedAll += c.buys.reduce((a, b) => a + b.price * b.shares + lotBuyFee(b), 0);
     const shares = c.open.reduce((a, o) => a + o.left, 0);
     if (shares <= 0) continue;
-    const cost = c.open.reduce((a, o) => a + o.left * o.lot.price, 0);
+    const cost = c.open.reduce((a, o) => a + o.left * o.px, 0);
     const invested = c.open.reduce((a, o) => a + o.left * o.unit, 0);
-    const taxW = c.open.reduce((a, o) => a + o.left * o.lot.price * (o.lot.tax ?? defaultTax(c.code)), 0);
+    const taxW = c.open.reduce((a, o) => a + o.left * o.px * (o.lot.tax ?? defaultTax(c.code)), 0);
     const { price, kind } = priceOf(c.code);
     const q = quotes[c.code];
     const r = { code: c.code, name: c.name, shares, cost, invested, avg: cost / shares, price, kind, prev: q?.prevClose ?? null,
@@ -1233,13 +1272,13 @@ function weightsOf(p) {
   return raw.map((w) => w / sum);
 }
 const closeOf = (date, code) => state.closes[date]?.px?.[code] ?? null;
-/** (from, to] 期間內每股配息合計；回傳 { cash, pending } */
+/** (from, to] 期間內每股配息合計（以 from 當天的 1 股計）；回傳 { cash, pending } */
 function divBetween(code, from, to) {
   let cash = 0, pending = 0;
   for (const e of divEventsOf(code)) {
     if (e.status !== "done" || !(e.date > from && e.date <= to)) continue;
     const c = divCash(code, e);
-    if (c == null) pending++; else cash += c;
+    if (c == null) pending++; else cash += c * splitK(code, from, addDays(e.date, -1));
   }
   return { cash, pending };
 }
@@ -1260,9 +1299,10 @@ function periodPerf(s, k) {
     if (closed) { end = closeOf(next.entry, h.code); endKind = end != null ? "close" : "none"; }
     else { const q = priceOf(h.code); end = q.price; endKind = q.kind; }
     const dv = divBetween(h.code, from, to); divPending += dv.pending;
-    const ret = entry && end ? (end + dv.cash) / entry - 1 : null;
+    const splitUp = splitK(h.code, entryKind === "signal" ? p.signal : from, closed ? to : priceDay(h.code));   // 期間內分割：期末價要乘回來
+    const ret = entry && end ? (end * splitUp + dv.cash) / entry - 1 : null;
     const isNew = !prev ? true : !prevW.has(h.code);
-    return { ...h, w: ws[i], entry, entryKind, end, endKind, div: dv.cash, divRet: entry ? dv.cash / entry : 0, ret,
+    return { ...h, w: ws[i], entry, entryKind, end, endKind, splitUp, div: dv.cash, divRet: entry ? dv.cash / entry : 0, ret,
       contrib: ret != null ? ws[i] * ret : null, isNew,
       shares: entry ? Math.floor(s.capital * ws[i] / entry) : null, status: prev ? (isNew ? "新進" : "續抱") : h.status };
   });
@@ -1279,7 +1319,7 @@ function periodPerf(s, k) {
   const liquidate = net != null && pw ? net - priced.reduce((a, r) => a + r.w * (1 + r.ret) * sellRate(s, r.code), 0) / pw : null;
   const bEntry = closeOf(p.entry, BENCH), bEnd = closed ? closeOf(next.entry, BENCH) : priceOf(BENCH).price;
   const bDiv = divBetween(BENCH, from, to);
-  const bench = p.benchRet != null ? p.benchRet : (bEntry && bEnd ? (bEnd + bDiv.cash) / bEntry - 1 : null);
+  const bench = p.benchRet != null ? p.benchRet : (bEntry && bEnd ? (bEnd * splitK(BENCH, from, closed ? to : priceDay(BENCH)) + bDiv.cash) / bEntry - 1 : null);
   return { p, k, closed, rows, exits, gross, cost, buys, sells, net, liquidate, bench, benchOverride: p.benchRet != null,
     benchDiv: bEntry ? bDiv.cash / bEntry : 0, divContrib, divPending: divPending + bDiv.pending,
     missing: rows.length - priced.length, signalFallback: rows.some((r) => r.entryKind === "signal"),
@@ -1311,11 +1351,11 @@ function partialAt(s, k, r, d) {
   for (const row of r.rows) {
     const px = closeOf(d, row.code);
     if (!row.entry || px == null) return null;
-    g += row.w * ((px + divBetween(row.code, from, at).cash) / row.entry - 1); w += row.w;
+    g += row.w * ((px * splitK(row.code, row.entryKind === "signal" ? p.signal : from, at) + divBetween(row.code, from, at).cash) / row.entry - 1); w += row.w;
   }
   const bEntry = closeOf(p.entry, BENCH), bPx = closeOf(d, BENCH);
   if (!w || !bEntry || bPx == null) return null;
-  return { x: at, net: g / w - r.cost, bench: (bPx + divBetween(BENCH, from, at).cash) / bEntry - 1 };
+  return { x: at, net: g / w - r.cost, bench: (bPx * splitK(BENCH, from, at) + divBetween(BENCH, from, at).cash) / bEntry - 1 };
 }
 /** 以淨值序列計算最大回撤（峰值到谷底），回傳 { mdd, peak, trough } */
 function maxDrawdown(points) {
@@ -1407,7 +1447,7 @@ async function refreshQuotes({ silent = false } = {}) {
   if (view === "news" && !silent) openNews(true);
   const codes = allCodes();
   if (!codes.length) { renderFeed(); ensureBackground(); return; }
-  setBusy(true);
+  setBusy(true); lastTry = Date.now();
   const prev = Object.fromEntries(codes.map((c) => [c, quotes[c]?.price]));
   try {
     const chunks = [];
@@ -1426,7 +1466,60 @@ async function refreshQuotes({ silent = false } = {}) {
   } finally { setBusy(false); }
   ensureBackground();
 }
-async function ensureBackground() { await ensureCloses(); await ensureDividends(); }
+async function ensureBackground() { ensureSplits(); await ensureCloses(); await ensureDividends(); }
+
+/** 全市場的分割紀錄（一次請求，不送出任何代號），半天更新一次；再判斷分割前的紀錄填的是哪一種數字 */
+let splitBusy = false, splitMiss = 0;
+const needPost = (r) => !!r.date && r.post === undefined && splitsOf(r.code).some((x) => x.date > r.date);
+async function ensureSplits() {
+  if (splitBusy || location.protocol === "file:" || !allCodes().length || splitMiss > Date.now() - 600000) return;
+  splitBusy = true;
+  let changed = false;
+  try {
+    if (!(state.splits.at > Date.now() - 12 * 3600e3)) {
+      const list = {};
+      for (const x of await finmind("TaiwanStockSplitPrice", null, "2010-01-01")) {
+        const k = x.before_price / x.after_price;
+        if (!CODE_RE.test(x.stock_id) || !DATE_RE.test(x.date) || !finite(k) || k <= 0 || k === 1) continue;
+        (list[x.stock_id] ||= []).push({ date: x.date, k: tidyRatio(k) });
+      }
+      state.splits = { at: Date.now(), list }; changed = true;
+    }
+    for (const p of state.portfolios) {
+      if (p.type !== "lots") continue;
+      for (const r of [...p.lots, ...(p.sells || [])]) if (!r.removed && needPost(r)) {
+        const post = await guessPost(r);
+        if (post != null) { r.post = post; changed = true; }
+      }
+    }
+  } catch { splitMiss = Date.now(); }   // 10 分鐘後再試
+  finally { splitBusy = false; }
+  if (changed) { splitAlerts(); save(); render(); }
+}
+/** 參考價有四捨五入誤差，倍數取最接近的整數、0.5 或 0.1 */
+function tidyRatio(k) {
+  const up = k < 1 ? 1 / k : k;
+  for (const step of [1, 0.5, 0.1]) { const n = Math.round(up / step) * step; if (Math.abs(up / n - 1) < 0.003) return k < 1 ? 1 / n : n; }
+  return k;
+}
+/** 成交價接近當天收盤，就是當時的原始數字；接近換算後的收盤，就是使用者已自行改過 */
+async function guessPost(r) {
+  let rows = (await getHist(r.code))?.rows || [];
+  if (!rows.length || rows[0].date > addDays(r.date, 10)) rows = (await finmindDaily(r.code, r.date))?.rows || [];
+  const day = rows.find((x) => x.date >= r.date), later = splitsOf(r.code).filter((x) => x.date > r.date);
+  if (!day || day.date >= later[0].date) return null;
+  const off = (post) => Math.abs(Math.log(r.price * splitK(r.code, r.date, post) / day.close));
+  return ["", ...later.map((x) => x.date)].reduce((a, b) => (off(b) < off(a) ? b : a));
+}
+/** 分割後，停利停損價跟著換算，避免誤報 */
+function splitAlerts() {
+  for (const [code, a] of Object.entries(state.alerts)) {
+    const to = priceDay(code), k = splitK(code, a.at, to);
+    if (k === 1) continue;
+    for (const f of ["tp", "sl"]) if (a[f] != null) a[f] = Math.round(a[f] / k * 100) / 100;
+    a.at = to; toast(`${code} 已分割，停利停損價跟著換算`);
+  }
+}
 
 /** 補齊月度名單需要的進場／期末收盤價（每個日期一次請求，代理端節流） */
 async function ensureCloses() {
@@ -1510,9 +1603,25 @@ function setBusy(b) { document.querySelectorAll("[data-refresh]").forEach((el) =
 function schedule() {
   clearInterval(timer);
   timer = setInterval(() => {
-    if (state.settings.autoRefresh && !document.hidden && marketOpen() && proxyOk !== false) refreshQuotes({ silent: true });
-    else renderFeed();
+    if (state.settings.autoRefresh && marketOpen() && !noApi()) {
+      if (document.hidden || view === "market") pollAlerts(document.hidden ? 55000 : 0);   // 這兩種情況不會更新持股報價，另外查有設提醒的
+      if (!document.hidden && (proxyOk !== false || Date.now() - lastTry > 60000)) return refreshQuotes({ silent: true });   // 斷線後每分鐘重試
+    }
+    renderFeed();
   }, REFRESH_MS);
+}
+let alertAt = 0, alertBusy = false;
+async function pollAlerts(gap) {
+  const held = allCodes(), codes = Object.keys(state.alerts).filter((c) => held.includes(c));
+  if (!codes.length || alertBusy || Date.now() - alertAt < gap) return;
+  alertBusy = true; alertAt = Date.now();
+  try {
+    for (let i = 0; i < codes.length; i += 40) {
+      const r = await api("/api/quote?codes=" + encodeURIComponent(codes.slice(i, i + 40).join(",")));
+      for (const q of r.quotes || []) { quotes[q.code] = q; liveCodes.add(q.code); state.lastQuotes[q.code] = q; }
+    }
+    checkAlerts(); save();
+  } catch { /* 下一輪再試 */ } finally { alertBusy = false; }
 }
 function recordSnapshots() {
   const qd = Object.values(quotes).map((q) => q.date).filter(Boolean).sort().pop();
@@ -1533,6 +1642,7 @@ function recordSnapshots() {
  * 5b. 停利停損：到價通知（觸發一次，回落 1% 後重新武裝）
  * ==================================================================== */
 function checkAlerts() {
+  splitAlerts();
   for (const [code, a] of Object.entries(state.alerts)) {
     const q = quotes[code];
     if (!q || !finite(q.price) || !liveCodes.has(code)) continue;
@@ -1639,6 +1749,7 @@ function renderLots(p, prevPrices = {}) {
   if (tot.missing && tot.count) notice = `${tot.missing} 檔尚無價格，未計入未實現損益。${proxyOk === false || noApi() ? proxyHint() + "，或點個股現價手動輸入。" : "可點該檔現價手動輸入。"}`;
   else if (proxyOk === false && tot.count) notice = `即時報價無法連線，目前使用上次報價或手動價格。${proxyHint()}`;
   else if (histDown() && state.settings.divOn && tot.count) notice = `配息資料暫時無法更新。${histHint()}。`;
+  const unsure = [...new Set([...p.lots, ...(p.sells || [])].filter((x) => !x.removed && needPost(x)).map((x) => x.code))];
   const hits = rows.filter((r) => state.alerts[r.code]?.tpFired || state.alerts[r.code]?.slFired);
   $("#wall").innerHTML = `
     <h2 class="wall-cap">未實現淨損益<span>已扣手續費與證交稅</span></h2>
@@ -1663,6 +1774,7 @@ function renderLots(p, prevPrices = {}) {
     ${hits.length ? note(hits.map((r) => `${esc(r.code)} ${esc(r.name)} 已達${state.alerts[r.code].tpFired ? "停利" : "停損"}價`).join("；"), true) : ""}
     ${tot.divPending ? note(`＊ 有 ${tot.divPending} 筆上市「權息」配息需確認現金部分，未計入。請在下方「配息」清單點「確認金額」。`) : ""}
     ${issues.length ? note(`${issues.map(esc).join("；")}。請檢查賣出紀錄。`, true) : ""}
+    ${unsure.length ? note(`${unsure.map(esc).join("、")} 在你買賣後分割過，但暫時查不到成交當天的股價，還沒換算股數，稍後會自動再試。`) : ""}
     ${notice ? note(notice) : ""}
     </div>`;
 
@@ -1760,7 +1872,7 @@ function holdingDetail(r) {
         <span class="l2">＝ 未實現 <b class="${tone(r.pl)}">${fmtSigned(r.pl)}</b> 元・損益兩平價約 ${fmtPrice(breakEven(r))}${r.shares % 1000 ? `・含零股 ${r.shares % 1000} 股` : ""}</span></li>` : "";
   const lots = r.open.map((o) => {
     const l = o.lot, fee = lotBuyFee(l);
-    return `<li class="lot"><span class="l1">${esc(l.date || "未填日期")}・${fmtInt(l.shares)} 股 @ ${fmtPrice(l.price)}${o.left < l.shares ? `・剩 ${fmtInt(o.left)} 股` : ""}</span>
+    return `<li class="lot"><span class="l1">${esc(l.date || "未填日期")}・${fmtInt(l.shares)} 股 @ ${fmtPrice(l.price)}${Math.abs(o.px / l.price - 1) > 1e-6 ? `・分割後 ${fmtInt(o.full)} 股 @ ${fmtPrice(o.px)}` : ""}${o.left < o.full - EPS ? `・剩 ${fmtInt(o.left)} 股` : ""}</span>
       <span class="l2">成本 ${fmtInt(l.price * l.shares)} ＋ 手續費 ${fmtInt(fee)}${l.fee == null ? "（估）" : ""}・證交稅 ${((l.tax ?? defaultTax(l.code)) * 100).toFixed(1)}%</span>
       <span class="acts"><button class="btn icon sm ghost" type="button" data-edit="${esc(l.id)}" aria-label="編輯 ${esc(l.code)} ${esc(l.date)} 買進"><svg class="i"><use href="#i-edit"/></svg></button>
         <button class="btn icon sm ghost" type="button" data-del="${esc(l.id)}" aria-label="刪除 ${esc(l.code)} ${esc(l.date)} 買進"><svg class="i"><use href="#i-trash"/></svg></button></span></li>`;
@@ -1861,7 +1973,7 @@ function renderStrategy(s, prevPrices = {}) {
     html += `<tr class="h-row">
       <td class="c-hide num"><span class="rank">${r.rank ?? "—"}</span></td>
       <td class="c-sym"><div class="sym"><b>${esc(r.code)}</b><span class="nm">${esc(r.name)}</span></div></td>
-      <td class="c-meta num">${stHtml} ${segs(`<span class="rank">#${r.rank ?? "—"}</span> ${esc(r.ind)}`, `進 ${fmtPrice(r.entry)}${r.entryKind === "signal" ? "*" : ""}`, r.div && `息 ${fmtCash(r.div)}`, r.shares != null && `${fmtInt(r.shares)} 股`)}</td>
+      <td class="c-meta num">${stHtml} ${segs(`<span class="rank">#${r.rank ?? "—"}</span> ${esc(r.ind)}`, `進 ${fmtPrice(r.entry)}${r.entryKind === "signal" ? "*" : ""}`, r.div && `息 ${fmtCash(r.div)}`, r.shares != null && `${fmtInt(r.shares)} 股`, r.splitUp !== 1 && "期間有分割，報酬已還原")}</td>
       <td class="c-hide l">${esc(r.ind) || "—"}</td>
       <td class="c-hide l">${stHtml}</td>
       <td class="c-hide num">${fmtPrice(r.entry)}${r.entryKind === "signal" ? '<span title="暫以訊號日收盤代替">*</span>' : ""}</td>
@@ -2270,7 +2382,7 @@ lf.addEventListener("submit", (e) => {
   if (v.fee != null && !(v.fee >= 0)) bad(lf.fee, "手續費不可為負");
   if (errs.length) { $("#lotErr").textContent = errs.join("；"); lf.querySelector('[aria-invalid="true"]').focus(); return; }
   const p = active();
-  const rec = { code: v.code, date: v.date, shares: v.shares, price: v.price, fee: v.fee == null ? null : Math.round(v.fee), tax: v.tax, name: quotes[v.code]?.name || "" };
+  const rec = { code: v.code, date: v.date, shares: v.shares, price: v.price, fee: v.fee == null ? null : Math.round(v.fee), tax: v.tax, name: quotes[v.code]?.name || "", post: undefined };
   if (editingLotId) Object.assign(p.lots.find((l) => l.id === editingLotId), rec);
   else p.lots.push({ id: uid(), removed: false, ...rec });
   delete state.divFetched[p.id];
@@ -2283,9 +2395,9 @@ lf.addEventListener("submit", (e) => {
 const sf = $("#sellForm");
 /** 指定日期前（含當天、排除正在編輯的那筆）可賣股數 */
 function heldBefore(p, code, date, excludeId) {
-  const b = p.lots.filter((l) => !l.removed && l.code === code && (l.date || "") <= date).reduce((a, l) => a + l.shares, 0);
-  const s = (p.sells || []).filter((x) => !x.removed && x.code === code && x.id !== excludeId && x.date <= date).reduce((a, x) => a + x.shares, 0);
-  return b - s;
+  const b = p.lots.filter((l) => !l.removed && l.code === code && (l.date || "") <= date).reduce((a, l) => a + sharesAt(l, date), 0);
+  const s = (p.sells || []).filter((x) => !x.removed && x.code === code && x.id !== excludeId && x.date <= date).reduce((a, x) => a + sharesAt(x, date), 0);
+  return Math.floor(b - s + EPS);
 }
 function openSell(id, presetCode) {
   if (!ensureLotsActive()) return;
@@ -2350,10 +2462,10 @@ sf.addEventListener("submit", (e) => {
   if (v.fee != null && !(v.fee >= 0)) bad(sf.fee, "手續費不可為負");
   if (errs.length) { $("#sellErr").textContent = errs.join("；"); sf.querySelector('[aria-invalid="true"]').focus(); return; }
   p.sells ||= [];
-  const rec = { code: v.code, date: v.date, shares: v.shares, price: v.price, fee: v.fee == null ? null : Math.round(v.fee), dayTrade: v.dayTrade };
+  const rec = { code: v.code, date: v.date, shares: v.shares, price: v.price, fee: v.fee == null ? null : Math.round(v.fee), dayTrade: v.dayTrade, post: undefined };
   if (editingSellId) Object.assign(p.sells.find((x) => x.id === editingSellId), rec);
   else p.sells.push({ id: uid(), removed: false, ...rec });
-  save(); $("#sellDlg").close(); render();
+  save(); $("#sellDlg").close(); render(); ensureSplits();
   const r = ledger(p).get(v.code)?.realized.find((x) => x.sell.date === v.date && x.sell.shares === v.shares && x.sell.price === v.price);
   toast(`已記錄賣出 ${v.code} ${fmtInt(v.shares)} 股${r ? `，已實現 ${fmtSigned(r.pl)} 元` : ""}`);
 });
@@ -2387,7 +2499,7 @@ af.addEventListener("submit", (e) => {
   else {
     const px = priceOf(alertCode).price;
     // 設定時已在觸發區內則先視為已觸發，避免一存檔就通知
-    state.alerts[alertCode] = { tp, sl, tpFired: tp != null && px != null && px >= tp, slFired: sl != null && px != null && px <= sl };
+    state.alerts[alertCode] = { tp, sl, tpFired: tp != null && px != null && px >= tp, slFired: sl != null && px != null && px <= sl, at: todayStr() };
   }
   save(); $("#alertDlg").close(); render();
   toast(tp == null && sl == null ? "已清除提醒" : `已設定 ${alertCode} 提醒`);
@@ -2753,7 +2865,7 @@ function mktNow(c) {
   return null;
 }
 function resolveQuery(text) {
-  const t = text.trim(), up = t.toUpperCase();
+  const t = text.trim().replace(/臺/g, "台"), up = t.toUpperCase();
   if (!t) return null;
   if (/^(加權|大盤|台股|集中市場|TAIEX)/i.test(t)) return "TAIEX";
   if (/^(櫃買|OTC|TPEX)/i.test(t)) return "TPEX";
@@ -2864,7 +2976,7 @@ function watchHtml() {
 /** 每日行情備援：連不到電腦代理時（例如手機）由瀏覽器直接問 FinMind，只送出股票代號 */
 function lastMonthStart() { const [y, m] = todayStr().split("-").map(Number); return m > 1 ? `${y}-${String(m - 1).padStart(2, "0")}-01` : `${y - 1}-12-01`; }   // 與代理的範圍相同
 async function finmind(dataset, id, from) {
-  const res = await fetch(`https://api.finmindtrade.com/api/v4/data?dataset=${dataset}&data_id=${encodeURIComponent(id)}&start_date=${from}`,
+  const res = await fetch(`https://api.finmindtrade.com/api/v4/data?dataset=${dataset}${id ? `&data_id=${encodeURIComponent(id)}` : ""}${from ? `&start_date=${from}` : ""}`,
     { signal: AbortSignal.timeout(15000), referrerPolicy: "no-referrer", credentials: "omit" })
     // 次數用完時的回應沒有跨網站許可，瀏覽器只會回報連線失敗（TypeError），分不出是不是斷網
     .catch((e) => { throw e.name === "TypeError" && navigator.onLine ? new Error("連不上 FinMind，可能是每小時的免費次數用完了") : e; });
@@ -2967,6 +3079,24 @@ async function fetchDaily(code) {
   const h = await getHist(code), from = lastMonthStart();   // 和 K 線共用同一份資料
   return h.rows.length ? { code, name: "", market: isIndex(code) ? "指數" : "", rows: h.rows.filter((r) => r.date >= from), src: "FinMind" } : null;
 }
+/** 代號清單（輸入名稱搜尋用），一週更新一次；連不到電腦代理時用 FinMind（約 0.6 MB） */
+let namesJob = null, namesMiss = 0;
+function loadNames(force) {
+  if (location.protocol === "file:" || mkt.namesAt > Date.now() - 7 * 86400e3 || (!force && namesMiss > Date.now() - 600000)) return Promise.resolve();
+  return namesJob ||= (async () => {
+    try {
+      let names = null;
+      if (!histDown() && (isLocalHost() || !isPhone)) names = await api("/api/names").then((r) => r.names, () => null);
+      if (!names || !Object.keys(names).length) {
+        names = {};
+        for (const x of (await finmind("TaiwanStockInfo")).sort((a, b) => String(a.date).localeCompare(String(b.date))))
+          if (/^\d[0-9A-Z]{3,5}$/.test(x.stock_id) && NAME_MKT[x.type]) names[x.stock_id] = [String(x.stock_name).slice(0, 30), NAME_MKT[x.type]];
+      }
+      if (Object.keys(names).length) { mkt.names = names; mkt.namesAt = Date.now(); saveMkt(); fillNames(); }
+    } catch { namesMiss = Date.now(); /* 沒有清單仍可用代號查 */ } finally { namesJob = null; }
+  })();
+}
+const NAME_MKT = { twse: "上市", tpex: "上櫃" };
 async function loadMarket({ silent = false } = {}) {
   if (mkt.busy) { mkt.again = true; return; }   // 抓取中又換了一檔：結束後再跑一次
   mkt.busy = true; setBusy(true);
@@ -3007,10 +3137,7 @@ async function loadMarket({ silent = false } = {}) {
   };
   try {
     await Promise.all([loadQuotes(), only ? null : loadStock()]);
-    // 代號清單（輸入名稱搜尋用），一週更新一次
-    if (location.protocol !== "file:" && !histDown() && !(mkt.namesAt > Date.now() - 7 * 86400e3)) {
-      try { const r = await api("/api/names"); mkt.names = r.names; mkt.namesAt = Date.now(); saveMkt(); fillNames(); } catch { /* 沒有清單仍可用代號查 */ }
-    }
+    loadNames();
   } finally {
     mkt.busy = false; setBusy(false);
     if (mkt.again) { mkt.again = false; loadMarket({ silent: true }); }
@@ -3079,8 +3206,9 @@ function withLive(rows, q) {
 function tradesOf(code, rows, events) {
   const list = [], moved = new Set(); let cost = 0, held = 0;
   /** 分割前的紀錄要換算；若使用者已自行改成分割後的數字就不再換算，以哪個較接近當天收盤判斷 */
-  const factor = (d, price) => {
-    const f = d ? events.filter((e) => e.date > d).reduce((a, e) => a * e.g, 1) : 1, row = f !== 1 && rows.find((x) => x.date >= d);
+  const known = new Set(splitsOf(code).map((x) => x.date));   // 帳本已經換算過的分割
+  const factor = (d, price, evs = events) => {
+    const f = d ? evs.filter((e) => e.date > d).reduce((a, e) => a * e.g, 1) : 1, row = f !== 1 && rows.find((x) => x.date >= d);
     return row && Math.abs(Math.log(price * f / row.close)) < Math.abs(Math.log(price / row.close)) ? f : 1;
   };
   for (const p of state.portfolios) {
@@ -3090,7 +3218,7 @@ function tradesOf(code, rows, events) {
       const f = factor(t.date, t.price); if (f !== 1) moved.add(t);
       if (t.date) list.push({ buy, date: t.date, price: t.price * f, shares: t.shares / f });
     }
-    for (const o of led.open) { cost += o.left * o.lot.price; held += o.left / factor(o.lot.date, o.lot.price); }
+    for (const o of led.open) { cost += o.left * o.px; held += o.left / factor(o.lot.date, o.lot.price * recK(o.lot), events.filter((e) => !known.has(e.date))); }
   }
   return { list, held, avg: held > 0 ? cost / held : null, moved: moved.size };
 }
@@ -3217,7 +3345,7 @@ function drawK() {
   const ev = kc.events.filter((q) => q.date > vis[0].from).map(({ date, g }) => { const k = g < 1 ? 1 / g : g, whole = Number.isInteger(+k.toFixed(6)); return `${day(date)} ${whole ? (g < 1 ? `每 1 股變 ${Math.round(k)} 股` : `每 ${Math.round(k)} 股併為 1 股`) : "股本調整"}，之前的價量已換算`; });
   const h = mkt.hist[kc.code];
   const seen = (list) => list.filter((q) => q > vis[0].from && q <= vis[n - 1].to);
-  $("#kNote").textContent = [...ev, tr.moved ? "你在這之前的買賣紀錄也換算成目前的股數，持股頁仍是原始數字" : "", seen(kc.cash).length ? `${seen(kc.cash).map(day).join("、")} 大額除息，缺口屬正常` : "", h && seen(kc.unknown).length ? `${seen(kc.unknown).map(day).join("、")} 價格有斷層但查不到原因，未換算` : "", h && mkt.hErr[kc.code] ? `更新失敗（${mkt.hErr[kc.code]}），先顯示存到 ${day(h.rows[h.rows.length - 1]?.date || "")} 的資料` : "", !h && mkt.hErr[kc.code] ? "較早的資料暫時抓不到，只顯示近兩個月" : !h ? "較早的資料讀取中…" : "", isIndex(kc.code) ? "" : "除息日出現缺口是正常的，圖上沒有把配息加回來"].filter(Boolean).join("；");
+  $("#kNote").textContent = [...ev, tr.moved ? `你在這之前的買賣紀錄也換算成目前的股數${kc.events.every((e) => splitsOf(kc.code).some((x) => x.date === e.date)) ? "" : "，持股頁的減資和配股仍是原始數字"}` : "", seen(kc.cash).length ? `${seen(kc.cash).map(day).join("、")} 大額除息，缺口屬正常` : "", h && seen(kc.unknown).length ? `${seen(kc.unknown).map(day).join("、")} 價格有斷層但查不到原因，未換算` : "", h && mkt.hErr[kc.code] ? `更新失敗（${mkt.hErr[kc.code]}），先顯示存到 ${day(h.rows[h.rows.length - 1]?.date || "")} 的資料` : "", !h && mkt.hErr[kc.code] ? "較早的資料暫時抓不到，只顯示近兩個月" : !h ? "較早的資料讀取中…" : "", isIndex(kc.code) ? "" : "除息日出現缺口是正常的，圖上沒有把配息加回來"].filter(Boolean).join("；");
   document.querySelectorAll("[data-kp]").forEach((t) => t.setAttribute("aria-pressed", t.dataset.kp === kc.p));
   $("[data-klatest]").hidden = !kc.off;
   $("#kN").textContent = `${n} 根`;
@@ -3266,7 +3394,7 @@ document.addEventListener("keydown", (e) => {
 });
 /** 搜尋建議：只放與目前輸入相符的前 20 筆，不把兩千多筆一次塞進 datalist */
 function fillNames() {
-  const dl = $("#mktNames"), t = ($("#mktQ")?.value || "").trim().toUpperCase();
+  const dl = $("#mktNames"), t = ($("#mktQ")?.value || "").trim().toUpperCase().replace(/臺/g, "台");
   if (!dl) return;
   if (!t || !mkt.names) { dl.innerHTML = ""; return; }
   const hits = [];
@@ -3364,11 +3492,13 @@ function drawMarket() {
     <ul class="mkt-list">${recent.map(item).join("")}</ul>` : ""}
     <p class="chip">漲為紅、跌為綠。即時報價約延遲 5 秒；每日行情來自${d?.src ? "FinMind（目前連不到電腦代理）" : "證交所與櫃買中心"}，當日資料在收盤後更新。</p>`;
 }
-document.addEventListener("submit", (e) => {
+document.addEventListener("submit", async (e) => {
   if (e.target.id !== "mktForm") return;
   e.preventDefault();
-  const inp = $("#mktQ"), code = resolveQuery(inp.value);
-  if (!code) return toast(mkt.names ? `找不到「${inp.value.trim()}」，請改輸入代號` : "名稱搜尋需要本機代理提供代號清單，請直接輸入代號");
+  const inp = $("#mktQ"), text = inp.value;
+  let code = resolveQuery(text);
+  if (!code && text.trim() && !mkt.names) { toast("第一次用名稱搜尋，正在下載股票清單…"); await loadNames(true); code = resolveQuery(text); }
+  if (!code) return toast(!text.trim() ? "請輸入代號或公司名稱" : mkt.names ? `找不到「${text.trim()}」，請改輸入代號` : "股票清單下載失敗，請直接輸入代號");
   inp.value = ""; inp.blur();
   openStock(code);
 });
